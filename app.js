@@ -35,10 +35,12 @@
   var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
   var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
   function myTeams() { return (state.profile && state.profile.teams) || []; }
-  function inTeams(list) { return isAdmin() || myTeams().some(function (t) { return list.indexOf(t) > -1; }); }
-  function canHome() { return inTeams(["president", "vice_president", "events", "media"]); }
-  function canEps() { return inTeams(["president", "vice_president", "nawarni", "media"]); }
-  function canTeamPage() { return inTeams(["president", "vice_president", "hr"]); }
+  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"]];
+  function myAccess() { return (state.profile && state.profile.post_access) || []; }
+  function hasAccess(a) { return isAdmin() || myAccess().indexOf(a) > -1; }
+  function canHome() { return hasAccess("home"); }
+  function canEps() { return hasAccess("episodes"); }
+  function canTeamPage() { return hasAccess("team"); }
   function isTeam() { return role() === "team" || role() === "admin"; }
   function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
   function delBtn(table, id) {
@@ -176,7 +178,7 @@
     var kind = ["event", "info", "photo"].indexOf(p.kind) > -1 ? p.kind : "info";
     var meta = [fmtDate(p.when_date), p.place].filter(Boolean).join(" · ");
     var img = safeUrl(p.image_url), vid = safeUrl(p.video_url), pos = safeUrl(p.poster_url), link = httpsOnly(p.link);
-    var media = vid ? h("video", { src: vid, poster: pos, controls: true, preload: "metadata", playsinline: true, "aria-label": p.title || "Video" })
+    var media = vid ? h("video", { src: vid, poster: pos, controls: true, controlslist: "nodownload noremoteplayback", disablepictureinpicture: true, oncontextmenu: function (e) { e.preventDefault(); }, preload: "metadata", playsinline: true, "aria-label": p.title || "Video" })
       : (img ? h("img", { src: img, alt: p.title || "Photo", loading: "lazy" }) : null);
     if (media && !vid) applyPos(media, p.image_pos);
     var pad = h("div", { class: "pad" },
@@ -270,9 +272,13 @@
     });
   }
   function setTeams(m, teams) {
-    var upd = { teams: teams };
-    if (teams.length && m.role !== "team" && m.role !== "admin") upd.role = "team";
-    sb.from("profiles").update(upd).eq("id", m.id).then(function (res) {
+    sb.from("profiles").update({ teams: teams }).eq("id", m.id).then(function (res) {
+      if (res.error) { alert_(res.error); return; }
+      loadMembers();
+    });
+  }
+  function setAccess(m, list) {
+    sb.from("profiles").update({ post_access: list }).eq("id", m.id).then(function (res) {
       if (res.error) { alert_(res.error); return; }
       loadMembers();
     });
@@ -304,13 +310,27 @@
           } }));
         });
       }
+      var acc = null;
+      if (!mine && m.role !== "admin" && m.role !== "rejected" && m.role !== "pending") {
+        acc = h("div", { class: "member-actions" });
+        ACCESS.forEach(function (a) {
+          var on = (m.post_access || []).indexOf(a[0]) > -1;
+          acc.append(h("button", { class: "btn btn-sm " + (on ? "btn-red" : "btn-ghost"), type: "button", "aria-pressed": on ? "true" : "false", text: a[1], onclick: function () {
+            var cur = (m.post_access || []).slice(), i = cur.indexOf(a[0]);
+            if (i > -1) cur.splice(i, 1); else cur.push(a[0]);
+            setAccess(m, cur);
+          } }));
+        });
+      }
       g.append(h("article", { class: "post" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
         h("h3", { text: m.full_name || "No name" }),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
-        chips ? h("p", { class: "meta", text: "Teams (tap to add or remove, a person can have several):" }) : null,
+        chips ? h("p", { class: "meta", text: "Roles (titles only, a person can have several):" }) : null,
         chips,
+        acc ? h("p", { class: "meta", text: "Allowed to post or edit (red = allowed, off by default):" }) : null,
+        acc,
         actions
       )));
     });
