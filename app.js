@@ -53,6 +53,77 @@
     return b;
   }
 
+  var SHAPES = { orig: "auto", wide: "16 / 9", square: "1 / 1", tall: "4 / 5" };
+  function parsePos(v, def) {
+    var p = String(v || "").split(" ");
+    return { x: isNaN(+p[0]) || p[0] === "" ? 50 : +p[0], y: isNaN(+p[1]) || p[1] === "" ? 50 : +p[1], shape: SHAPES[p[2]] ? p[2] : def };
+  }
+  function applyPos(img, v) {
+    if (!v) return;
+    var p = parsePos(v, "orig");
+    img.style.objectPosition = p.x + "% " + p.y + "%";
+    if (p.shape !== "orig") { img.style.aspectRatio = SHAPES[p.shape]; img.style.objectFit = "cover"; img.style.height = "auto"; }
+    else { img.style.aspectRatio = "auto"; img.style.objectFit = "fill"; }
+  }
+  var EDIT = {
+    posts: { image: true, def: "orig", fields: [["kind", "select", "Type", [["event", "Event"], ["info", "Information"], ["photo", "Photo"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["place", "text", "Place"], ["body", "textarea", "Text"], ["link", "url", "Instagram link (https)"]] },
+    photos: { image: true, def: "tall", fields: [["title", "text", "Caption"]] },
+    episodes: { image: true, def: "wide", fields: [["title", "text", "Title"], ["when_date", "date", "Date"], ["body", "textarea", "Text"], ["link", "url", "Link (https)"]] },
+    team_items: { image: false, fields: [["kind", "select", "Type", [["meeting", "Meeting"], ["info", "Info"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["time_text", "time", "Time"], ["place", "text", "Place"], ["body", "textarea", "Text"]] }
+  };
+  function openEdit(table, row) {
+    var cfg = EDIT[table], old = document.getElementById("editDlg"); if (old) old.remove();
+    var dlg2 = h("dialog", { id: "editDlg", "aria-label": "Edit" });
+    var form = h("form", { class: "dlg-form" }), inputs = {}, msg = h("p", { class: "form-msg", role: "status" });
+    cfg.fields.forEach(function (f) {
+      var el = f[1] === "select" ? h("select", null) : f[1] === "textarea" ? h("textarea", { maxlength: "2000" }) : h("input", { type: f[1], maxlength: f[1] === "text" ? "120" : null });
+      if (f[1] === "select") f[3].forEach(function (o) { el.append(h("option", { value: o[0], text: o[1] })); });
+      el.value = row[f[0]] || (f[1] === "select" ? f[3][0][0] : "");
+      inputs[f[0]] = el; form.append(h("label", null, f[2], el));
+    });
+    var fileEl = null, xr, yr, sh, prev;
+    if (cfg.image) {
+      var pos = parsePos(row.image_pos, cfg.def);
+      prev = h("img", { alt: "Preview", style: "width:100%;border-radius:12px;display:block;max-height:260px;object-fit:cover" });
+      if (safeUrl(row.image_url)) prev.src = safeUrl(row.image_url); else prev.hidden = true;
+      fileEl = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif" });
+      xr = h("input", { type: "range", min: "0", max: "100", value: String(pos.x) });
+      yr = h("input", { type: "range", min: "0", max: "100", value: String(pos.y) });
+      sh = h("select", null, h("option", { value: "orig", text: "Original" }), h("option", { value: "wide", text: "Wide 16:9" }), h("option", { value: "square", text: "Square" }), h("option", { value: "tall", text: "Portrait 4:5" }));
+      sh.value = pos.shape;
+      var upd = function () { applyPos(prev, xr.value + " " + yr.value + " " + sh.value); };
+      [xr, yr, sh].forEach(function (e) { e.addEventListener("input", upd); }); upd();
+      fileEl.addEventListener("change", function () {
+        var f = fileEl.files[0]; if (!f) return;
+        prev.src = URL.createObjectURL(f); prev.hidden = false;
+      });
+      form.append(prev, h("label", null, "Replace photo (optional)", fileEl), h("label", null, "Shape", sh), h("label", null, "Move photo left / right", xr), h("label", null, "Move photo up / down", yr));
+    }
+    var save = h("button", { class: "btn btn-red", type: "submit", text: "Save changes" });
+    var cancel = h("button", { class: "link-btn", type: "button", text: "Cancel", onclick: function () { dlg2.close(); dlg2.remove(); } });
+    form.append(h("div", { class: "member-actions" }, save, cancel), msg);
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var upd2 = {};
+      cfg.fields.forEach(function (f) { var v = inputs[f[0]].value.trim(); upd2[f[0]] = (v === "" && f[0] !== "title" && f[0] !== "kind") ? null : v; });
+      if (upd2.link && !httpsOnly(upd2.link)) { msg.textContent = "The link must start with https://"; return; }
+      if ("title" in upd2 && !upd2.title) { msg.textContent = "Title is required."; return; }
+      msg.textContent = "Saving…"; save.disabled = true;
+      Promise.resolve().then(function () { return cfg.image && fileEl.files[0] ? upload(fileEl.files[0], table) : null; })
+        .then(function (u) {
+          if (cfg.image) { if (u) upd2.image_url = u; upd2.image_pos = xr.value + " " + yr.value + " " + sh.value; }
+          return sb.from(table).update(upd2).eq("id", row.id);
+        }).then(must).then(function () { dlg2.close(); dlg2.remove(); return reloadData(); })
+        .catch(function (e) { msg.textContent = errText(e); save.disabled = false; });
+    });
+    dlg2.append(h("div", { class: "dlg-head" }, h("strong", { text: "Edit" })), form);
+    document.body.append(dlg2);
+    if (typeof dlg2.showModal === "function") dlg2.showModal(); else dlg2.setAttribute("open", "");
+  }
+  function rowActions(table, row) {
+    return h("div", { class: "member-actions" }, h("button", { class: "link-btn", type: "button", text: "Edit", onclick: function () { openEdit(table, row); } }), delBtn(table, row.id));
+  }
+
   /* ---------- router ---------- */
   var routes = ["home", "nawarni", "merch", "sponsors", "team", "members"], sections = ["updates", "about", "contact"];
   function route() {
@@ -107,13 +178,14 @@
     var img = safeUrl(p.image_url), vid = safeUrl(p.video_url), pos = safeUrl(p.poster_url), link = httpsOnly(p.link);
     var media = vid ? h("video", { src: vid, poster: pos, controls: true, preload: "metadata", playsinline: true, "aria-label": p.title || "Video" })
       : (img ? h("img", { src: img, alt: p.title || "Photo", loading: "lazy" }) : null);
+    if (media && !vid) applyPos(media, p.image_pos);
     var pad = h("div", { class: "pad" },
       h("div", null, h("span", { class: "pill pill-" + kind, text: kind === "info" ? "Info" : kind })),
       h("h3", { text: p.title || "" }),
       meta ? h("p", { class: "meta", text: meta }) : null,
       p.body ? h("p", { class: "body", text: p.body }) : null,
       link ? h("div", null, h("a", { class: "btn btn-red btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: "View on Instagram" })) : null,
-      canHome() ? h("div", null, delBtn("posts", p.id)) : null
+      canHome() ? rowActions("posts", p) : null
     );
     return h("article", { class: "post" }, media, pad);
   }
@@ -130,7 +202,8 @@
     $("#photos").hidden = !imgs.length && !canHome();
     gal.replaceChildren();
     imgs.forEach(function (p) {
-      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" }), canHome() ? delBtn("photos", p.id) : null));
+      var gi = h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }); applyPos(gi, p.image_pos);
+      gal.append(h("figure", null, gi, h("figcaption", { text: p.title || "" }), canHome() ? rowActions("photos", p) : null));
     });
   }
   function renderEpisodes() {
@@ -141,12 +214,12 @@
     state.eps.forEach(function (e) {
       var link = httpsOnly(e.link), img = safeUrl(e.image_url);
       g.append(h("article", { class: "ep" },
-        img ? h("img", { src: img, alt: e.title || "Episode", loading: "lazy" }) : null,
+        img ? (function () { var ei = h("img", { src: img, alt: e.title || "Episode", loading: "lazy" }); applyPos(ei, e.image_pos); return ei; })() : null,
         e.when_date ? h("p", { class: "meta", text: fmtDate(e.when_date) }) : null,
         h("h3", { text: e.title || "" }),
         e.body ? h("p", { class: "body", text: e.body }) : null,
         link ? h("a", { class: "btn btn-yel btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: /youtu/i.test(link) ? "Watch on YouTube" : "Listen" }) : null,
-        canEps() ? h("div", null, delBtn("episodes", e.id)) : null
+        canEps() ? rowActions("episodes", e) : null
       ));
     });
   }
@@ -177,7 +250,7 @@
         h("h3", { text: m.title || "" }),
         meta ? h("p", { class: "meta", text: meta }) : null,
         m.body ? h("p", { class: "body", text: m.body }) : null,
-        canTeamPage() ? h("div", null, delBtn("team_items", m.id)) : null
+        canTeamPage() ? rowActions("team_items", m) : null
       )));
     });
     if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
@@ -186,7 +259,7 @@
         h("div", null, h("span", { class: "pill pill-info", text: "Info" })),
         h("h3", { text: x.title || "" }),
         x.body ? h("p", { class: "body", text: x.body }) : null,
-        canTeamPage() ? h("div", null, delBtn("team_items", x.id)) : null
+        canTeamPage() ? rowActions("team_items", x) : null
       )));
     });
   }
