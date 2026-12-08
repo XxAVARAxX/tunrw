@@ -290,6 +290,11 @@
       gal.append(h("figure", null, gi, h("figcaption", { text: p.title || "" }), canHome() ? rowActions("photos", p) : null));
     });
   }
+  function aokSvg() {
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), u = document.createElementNS(ns, "use");
+    svg.setAttribute("viewBox", "0 0 3228 1000"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "AOK");
+    u.setAttribute("href", "#aok-mark"); svg.appendChild(u); return svg;
+  }
   function renderSponsors() {
     var grid = $("#sponsGrid"); if (!grid) return;
     grid.querySelectorAll("[data-dyn]").forEach(function (n) { n.remove(); });
@@ -297,7 +302,7 @@
     state.sponsors.forEach(function (sp) {
       var logo = safeUrl(sp.image_url), link = httpsOnly(sp.link);
       var card = h("div", { class: "card", "data-dyn": "1" },
-        logo ? h("div", { class: "spons-logo" }, h("img", { src: logo, alt: sp.name || "Sponsor logo", loading: "lazy" })) : null,
+        sp.image_url === "builtin:aok" ? h("div", { class: "spons-logo" }, aokSvg()) : (logo ? h("div", { class: "spons-logo" }, h("img", { src: logo, alt: sp.name || "Sponsor logo", loading: "lazy" })) : null),
         h("h3", { text: sp.name || "" }),
         sp.body ? h("p", { style: "margin-top:8px;white-space:pre-line;overflow-wrap:anywhere", text: sp.body }) : null,
         link ? h("p", { style: "margin-top:12px" }, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", style: "font-weight:600;overflow-wrap:anywhere", text: link.replace(/^https:\/\//, "").replace(/\/$/, "") })) : null,
