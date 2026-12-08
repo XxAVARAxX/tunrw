@@ -290,6 +290,15 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
         <button class="btn btn-ghost btn-sm" type="button" id="galNext" aria-label="Next photos">&rarr;</button>
       </div>
     </div>
+    <details class="composer" id="photoComposer" hidden>
+      <summary>Add photos (only you see this)</summary>
+      <form id="photoForm">
+        <label for="phFiles">Photos (you can pick several)<input id="phFiles" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple required></label>
+        <label for="phTitle">Caption (optional)<input id="phTitle" type="text" maxlength="120"></label>
+        <div><button class="btn btn-red" type="submit">Add photos</button></div>
+        <p class="form-msg" id="phMsg" role="status"></p>
+      </form>
+    </details>
     <div class="gallery" id="gallery" tabindex="0" aria-label="Photo gallery"></div>
   </div>
 

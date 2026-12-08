@@ -6,7 +6,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var SIGNUP = "https://l.instagram.com/?u=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLScoJC615em3C7VC911gsHPzwxYhgztD2-uTR5A4e-uBlE1sxw%2Fviewform%3Fusp%3Dheader%26utm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio&e=AUAb2nIJ0bqP0zi9CIH25gdIXgqyR5uy8Gct2S6HgjcobUomRgPkZjQj7596y1INMh7k406C9Ash4ekAchAS_0tU7qjewjbqvR07X3BOrgxvz85FiV6k9Fs125a3Wh-T42QMoXyu6gEf2DSzmU70nXk";
 
-  var state = { session: null, profile: null, posts: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
+  var state = { session: null, profile: null, posts: [], photos: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
 
   document.querySelectorAll("[data-signup]").forEach(function (a) { a.href = SIGNUP; });
 
@@ -39,19 +39,6 @@
     b.addEventListener("click", function () {
       if (!armed) { armed = true; b.textContent = "Tap again to delete"; setTimeout(function () { armed = false; b.textContent = "Delete"; }, 4000); return; }
       sb.from(table).delete().eq("id", id).then(function (r) {
-        if (r.error) { b.textContent = "Could not delete"; return; }
-        reloadData();
-      });
-    });
-    return b;
-  }
-
-  function photoDelBtn(p) {
-    var armed = false, b = h("button", { class: "link-btn", type: "button", text: "Delete photo" });
-    b.addEventListener("click", function () {
-      if (!armed) { armed = true; b.textContent = "Tap again to delete"; setTimeout(function () { armed = false; b.textContent = "Delete photo"; }, 4000); return; }
-      var q = p.kind === "photo" ? sb.from("posts").delete().eq("id", p.id) : sb.from("posts").update({ image_url: null }).eq("id", p.id);
-      q.then(function (r) {
         if (r.error) { b.textContent = "Could not delete"; return; }
         reloadData();
       });
@@ -132,11 +119,11 @@
     state.posts.forEach(function (p) { feed.append(postCard(p)); });
   }
   function renderGallery() {
-    var imgs = state.posts.filter(function (p) { return safeUrl(p.image_url) && !safeUrl(p.video_url); });
-    $("#photos").hidden = !imgs.length;
+    var imgs = state.photos.filter(function (p) { return safeUrl(p.image_url); });
+    $("#photos").hidden = !imgs.length && !isAdmin();
     gal.replaceChildren();
     imgs.forEach(function (p) {
-      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" }), isAdmin() ? photoDelBtn(p) : null));
+      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" }), isAdmin() ? delBtn("photos", p.id) : null));
     });
   }
   function renderEpisodes() {
@@ -237,7 +224,7 @@
       txt.textContent = "Signed in as " + who + " · " + label;
       bar.hidden = false;
     } else bar.hidden = true;
-    ["#postComposer", "#epComposer", "#teamComposer"].forEach(function (s) { $(s).hidden = !isAdmin(); });
+    ["#postComposer", "#photoComposer", "#epComposer", "#teamComposer"].forEach(function (s) { $(s).hidden = !isAdmin(); });
   }
   function renderAll() { renderAuth(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
 
@@ -246,10 +233,11 @@
     if (!sb) { state.postsReady = state.epsReady = true; renderAll(); return Promise.resolve(); }
     return Promise.all([
       sb.from("posts").select("*").order("created_at", { ascending: false }).limit(60),
-      sb.from("episodes").select("*").order("created_at", { ascending: false }).limit(60)
+      sb.from("episodes").select("*").order("created_at", { ascending: false }).limit(60),
+      sb.from("photos").select("*").order("created_at", { ascending: false }).limit(200)
     ]).then(function (r) {
       if (r[0].error || r[1].error) state.loadErr = true;
-      state.posts = r[0].data || []; state.eps = r[1].data || [];
+      state.posts = r[0].data || []; state.eps = r[1].data || []; state.photos = r[2].data || [];
       state.postsReady = state.epsReady = true; renderAll();
     });
   }
@@ -342,6 +330,13 @@
     return Promise.resolve().then(function () { return photo ? upload(photo, "posts") : null; })
       .then(function (u) { row.image_url = u; return video ? upload(video, "posts") : null; })
       .then(function (u) { row.video_url = u; return sb.from("posts").insert(row); }).then(must);
+  });
+  wire("#photoForm", "#phMsg", function () {
+    var files = Array.prototype.slice.call($("#phFiles").files), cap = $("#phTitle").value.trim() || null;
+    if (!files.length) throw { message: "Choose at least one photo." };
+    return files.reduce(function (p, f) {
+      return p.then(function () { return upload(f, "photos"); }).then(function (u) { return sb.from("photos").insert({ title: cap, image_url: u }); }).then(must);
+    }, Promise.resolve());
   });
   wire("#epForm", "#eMsg", function () {
     var link = $("#eLink").value.trim(), img = $("#eImage").files[0];
