@@ -22,7 +22,11 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:90px}
+html{scroll-padding-top:90px}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:clip}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
 body[data-page="nawarni"]{background:var(--n-bg)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:#FFFFFF}
@@ -51,8 +55,7 @@ p{margin:0}
 .nav a[aria-current="page"],.nav a[aria-current="page"]:hover{color:#FFFFFF;background:transparent}
 .nav{position:relative;padding:16px 14px;margin:-16px -14px}
 .nav a{position:relative;z-index:1}
-.nav-pill{position:absolute;left:0;top:0;width:0;height:0;border-radius:999px;background:linear-gradient(180deg,#2a2424,#141010);box-shadow:0 5px 12px rgba(20,16,16,.26),0 1px 3px rgba(20,16,16,.35),inset 0 1px 0 rgba(255,255,255,.14);z-index:0;pointer-events:none;opacity:0}
-.nav-pill.ready{opacity:1;transition:transform .5s cubic-bezier(.3,1.25,.5,1),width .5s cubic-bezier(.3,1.25,.5,1),height .3s ease}
+.nav-pill{position:absolute;left:0;top:0;width:0;height:0;border-radius:999px;background:linear-gradient(180deg,#2c2626,#141010);box-shadow:0 6px 14px rgba(20,16,16,.28),0 1px 3px rgba(20,16,16,.4),inset 0 1px 0 rgba(255,255,255,.16);z-index:0;pointer-events:none;opacity:0;will-change:left,width,transform}
 .nav a:hover{transform:none}
 .actions{display:flex;gap:8px;margin-left:auto}
 @media (min-width:860px){.nav{order:0;width:auto;margin-left:8px}}
@@ -221,10 +224,6 @@ dialog[open]::backdrop{animation:fadeIn .28s ease both}
 .gallery img:hover{transform:scale(1.02)}
 .gallery{scroll-behavior:smooth}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:8px}
-@keyframes rise{from{opacity:0;translate:0 28px}to{opacity:1;translate:0 0}}
-@supports (animation-timeline:view()){
-  .post,.ep,.card,.merch-photo,.gallery figure,.sec-head{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
-}
 @media (hover:none){.post:hover,.ep:hover,.card:hover,.btn:hover{transform:none;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
@@ -518,7 +517,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
 </section>
 </main>
 
-<dialog id="authDlg" aria-label="Login or create account">
+<dialog id="authDlg" data-lenis-prevent aria-label="Login or create account">
   <div class="dlg-head">
     <div class="tabs" role="tablist">
       <button type="button" class="tab" id="tabLogin" role="tab" aria-selected="true">Login</button>
@@ -558,6 +557,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
   </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

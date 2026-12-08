@@ -76,7 +76,7 @@
   };
   function openEdit(table, row) {
     var cfg = EDIT[table], old = document.getElementById("editDlg"); if (old) old.remove();
-    var dlg2 = h("dialog", { id: "editDlg", "aria-label": "Edit" });
+    var dlg2 = h("dialog", { id: "editDlg", "data-lenis-prevent": "", "aria-label": "Edit" });
     var form = h("form", { class: "dlg-form" }), inputs = {}, msg = h("p", { class: "form-msg", role: "status" });
     cfg.fields.forEach(function (f) {
       var el = f[1] === "select" ? h("select", null) : f[1] === "textarea" ? h("textarea", { maxlength: "2000" }) : h("input", { type: f[1], maxlength: f[1] === "text" ? "120" : null });
@@ -141,59 +141,52 @@
     });
     movePill();
     var t = scrollTo && document.getElementById(scrollTo);
-    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); else window.scrollTo({ top: 0, behavior: "instant" });
+    if (t) goTo(t); else if (lenis) lenis.scrollTo(0, { immediate: true }); else window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
 
-  /* sliding nav pill (iOS style) */
-  var navEl = document.querySelector(".nav"), pill = null;
+  /* sliding nav pill: stretches like a drop of liquid */
+  var navEl = document.querySelector(".nav"), pill = null, pillAnim = null, pl = 0, pw = 0, pillFirst = true;
   if (navEl) { pill = h("span", { class: "nav-pill", "aria-hidden": "true" }); navEl.prepend(pill); }
-  var pillFirst = true;
   function movePill() {
     if (!pill) return;
     var cur = navEl.querySelector('a[aria-current="page"]');
-    if (!cur || cur.hidden || !cur.offsetWidth) { pill.style.opacity = "0"; return; }
-    pill.style.opacity = "";
-    pill.style.width = cur.offsetWidth + "px"; pill.style.height = cur.offsetHeight + "px";
-    pill.style.transform = "translate(" + cur.offsetLeft + "px," + cur.offsetTop + "px)";
-    if (pillFirst) { pillFirst = false; requestAnimationFrame(function () { requestAnimationFrame(function () { pill.classList.add("ready"); }); }); }
+    if (!cur || cur.hidden || !cur.offsetWidth) { pill.style.opacity = "0"; pillFirst = true; return; }
+    var l1 = cur.offsetLeft, w1 = cur.offsetWidth, top = cur.offsetTop, hgt = cur.offsetHeight;
+    pill.style.opacity = "1"; pill.style.top = top + "px"; pill.style.height = hgt + "px";
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (pillFirst || reduce || !pill.animate) {
+      pill.style.left = l1 + "px"; pill.style.width = w1 + "px"; pl = l1; pw = w1; pillFirst = false; return;
+    }
+    if (pillAnim) { pl = parseFloat(getComputedStyle(pill).left) || pl; pw = parseFloat(getComputedStyle(pill).width) || pw; pillAnim.cancel(); }
+    if (Math.abs(l1 - pl) < 1 && Math.abs(w1 - pw) < 1) return;
+    var right = l1 > pl, stretchL = right ? pl : l1, stretchW = right ? (l1 + w1 - pl) : (pl + pw - l1);
+    var dist = Math.min(1, Math.abs(l1 - pl) / 300);
+    pillAnim = pill.animate([
+      { left: pl + "px", width: pw + "px", transform: "scale(1,1)", easing: "cubic-bezier(.25,.9,.3,1)" },
+      { left: stretchL + "px", width: stretchW + "px", transform: "scale(1," + (1 - 0.12 * (0.4 + dist)).toFixed(3) + ")", offset: 0.42, easing: "cubic-bezier(.3,1.7,.5,1)" },
+      { left: l1 + "px", width: w1 + "px", transform: "scale(1,1)" }
+    ], { duration: 620, fill: "forwards" });
+    var started = pillAnim, tl = l1, tw = w1;
+    started.onfinish = function () { pill.style.left = tl + "px"; pill.style.width = tw + "px"; started.cancel(); if (pillAnim === started) pillAnim = null; pl = tl; pw = tw; };
+    pl = l1; pw = w1;
   }
-  window.addEventListener("resize", movePill);
-  window.addEventListener("load", movePill);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePill);
+  window.addEventListener("resize", function () { pillFirst = true; movePill(); });
+  window.addEventListener("load", function () { pillFirst = true; movePill(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { pillFirst = true; movePill(); });
 
-  /* smooth mouse-wheel scrolling */
-  (function () {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(pointer: coarse)").matches) return;
-    var target = window.scrollY, cur = target, raf = 0;
-    function maxY() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
-    function inner(el, dy) {
-      while (el && el !== document.body && el !== document.documentElement) {
-        var st = getComputedStyle(el);
-        if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) {
-          if ((dy < 0 && el.scrollTop > 0) || (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true;
-        }
-        el = el.parentElement;
-      }
-      return false;
+  /* smooth wheel scrolling (Lenis) */
+  var lenis = null;
+  try {
+    if (window.Lenis && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      lenis = new window.Lenis({ duration: 1.15, easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); }, smoothWheel: true, wheelMultiplier: 1 });
+      (function raf(time) { lenis.raf(time); requestAnimationFrame(raf); })(performance.now());
     }
-    function tick() {
-      cur += (target - cur) * 0.14;
-      if (Math.abs(target - cur) < 0.5) cur = target;
-      window.scrollTo({ top: cur, behavior: "instant" });
-      raf = cur !== target ? requestAnimationFrame(tick) : 0;
-    }
-    window.addEventListener("wheel", function (e) {
-      if (e.ctrlKey || e.shiftKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (document.querySelector("dialog[open]") || inner(e.target, e.deltaY)) return;
-      e.preventDefault();
-      if (!raf) { cur = target = window.scrollY; }
-      var d = e.deltaMode === 1 ? e.deltaY * 34 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
-      target = Math.min(maxY(), Math.max(0, target + d));
-      if (!raf) raf = requestAnimationFrame(tick);
-    }, { passive: false });
-    window.addEventListener("scroll", function () { if (!raf) cur = target = window.scrollY; }, { passive: true });
-  })();
+  } catch (e) { lenis = null; }
+  function goTo(target) {
+    if (lenis) lenis.scrollTo(target, { offset: target === 0 ? 0 : -90, duration: 1.2 });
+    else if (target === 0) window.scrollTo(0, 0); else target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   /* ---------- copy phone ---------- */
   var cp = $("#copyPhone");
