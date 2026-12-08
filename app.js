@@ -32,6 +32,13 @@
   }
   function role() { return state.profile ? state.profile.role : null; }
   function isAdmin() { return role() === "admin"; }
+  var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
+  var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
+  function myTeams() { return (state.profile && state.profile.teams) || []; }
+  function inTeams(list) { return isAdmin() || myTeams().some(function (t) { return list.indexOf(t) > -1; }); }
+  function canHome() { return inTeams(["president", "vice_president", "events", "media"]); }
+  function canEps() { return inTeams(["president", "vice_president", "nawarni", "media"]); }
+  function canTeamPage() { return inTeams(["president", "vice_president", "hr"]); }
   function isTeam() { return role() === "team" || role() === "admin"; }
   function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
   function delBtn(table, id) {
@@ -106,7 +113,7 @@
       meta ? h("p", { class: "meta", text: meta }) : null,
       p.body ? h("p", { class: "body", text: p.body }) : null,
       link ? h("div", null, h("a", { class: "btn btn-red btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: "View on Instagram" })) : null,
-      isAdmin() ? h("div", null, delBtn("posts", p.id)) : null
+      canHome() ? h("div", null, delBtn("posts", p.id)) : null
     );
     return h("article", { class: "post" }, media, pad);
   }
@@ -120,10 +127,10 @@
   }
   function renderGallery() {
     var imgs = state.photos.filter(function (p) { return safeUrl(p.image_url); });
-    $("#photos").hidden = !imgs.length && !isAdmin();
+    $("#photos").hidden = !imgs.length && !canHome();
     gal.replaceChildren();
     imgs.forEach(function (p) {
-      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" }), isAdmin() ? delBtn("photos", p.id) : null));
+      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" }), canHome() ? delBtn("photos", p.id) : null));
     });
   }
   function renderEpisodes() {
@@ -139,7 +146,7 @@
         h("h3", { text: e.title || "" }),
         e.body ? h("p", { class: "body", text: e.body }) : null,
         link ? h("a", { class: "btn btn-yel btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: /youtu/i.test(link) ? "Watch on YouTube" : "Listen" }) : null,
-        isAdmin() ? h("div", null, delBtn("episodes", e.id)) : null
+        canEps() ? h("div", null, delBtn("episodes", e.id)) : null
       ));
     });
   }
@@ -170,7 +177,7 @@
         h("h3", { text: m.title || "" }),
         meta ? h("p", { class: "meta", text: meta }) : null,
         m.body ? h("p", { class: "body", text: m.body }) : null,
-        isAdmin() ? h("div", null, delBtn("team_items", m.id)) : null
+        canTeamPage() ? h("div", null, delBtn("team_items", m.id)) : null
       )));
     });
     if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
@@ -179,12 +186,20 @@
         h("div", null, h("span", { class: "pill pill-info", text: "Info" })),
         h("h3", { text: x.title || "" }),
         x.body ? h("p", { class: "body", text: x.body }) : null,
-        isAdmin() ? h("div", null, delBtn("team_items", x.id)) : null
+        canTeamPage() ? h("div", null, delBtn("team_items", x.id)) : null
       )));
     });
   }
   function setRole(id, r) {
     sb.from("profiles").update({ role: r }).eq("id", id).then(function (res) {
+      if (res.error) { alert_(res.error); return; }
+      loadMembers();
+    });
+  }
+  function setTeams(m, teams) {
+    var upd = { teams: teams };
+    if (teams.length && m.role !== "team" && m.role !== "admin") upd.role = "team";
+    sb.from("profiles").update(upd).eq("id", m.id).then(function (res) {
       if (res.error) { alert_(res.error); return; }
       loadMembers();
     });
@@ -204,11 +219,25 @@
           if (m.role !== a[0]) actions.append(h("button", { class: "btn btn-sm " + (a[0] === "team" ? "btn-red" : "btn-ghost"), type: "button", text: a[1], onclick: function () { setRole(m.id, a[0]); } }));
         });
       }
+      var chips = null;
+      if (!mine && m.role !== "admin" && m.role !== "rejected") {
+        chips = h("div", { class: "member-actions" });
+        TEAMS.forEach(function (t) {
+          var on = (m.teams || []).indexOf(t[0]) > -1;
+          chips.append(h("button", { class: "btn btn-sm " + (on ? "btn-red" : "btn-ghost"), type: "button", "aria-pressed": on ? "true" : "false", text: t[1], onclick: function () {
+            var cur = (m.teams || []).slice(), i = cur.indexOf(t[0]);
+            if (i > -1) cur.splice(i, 1); else cur.push(t[0]);
+            setTeams(m, cur);
+          } }));
+        });
+      }
       g.append(h("article", { class: "post" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
         h("h3", { text: m.full_name || "No name" }),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
+        chips ? h("p", { class: "meta", text: "Teams (tap to add or remove, a person can have several):" }) : null,
+        chips,
         actions
       )));
     });
@@ -221,10 +250,10 @@
     if (u && state.profile) {
       var who = state.profile.full_name || u.email;
       var label = { pending: "Waiting for approval", visitor: "Visitor", team: "Team member", admin: "Admin", rejected: "Access declined" }[role()] || role();
-      txt.textContent = "Signed in as " + who + " · " + label;
+      txt.textContent = "Signed in as " + who + " · " + label + (myTeams().length ? " · " + myTeams().map(function (t) { return TEAM_LABEL[t] || t; }).join(", ") : "");
       bar.hidden = false;
     } else bar.hidden = true;
-    ["#postComposer", "#photoComposer", "#epComposer", "#teamComposer"].forEach(function (s) { $(s).hidden = !isAdmin(); });
+    [["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage()]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
   function renderAll() { renderAuth(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
 
