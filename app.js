@@ -140,7 +140,7 @@
       if (a.dataset.nav === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     var t = scrollTo && document.getElementById(scrollTo);
-    if (t) t.scrollIntoView(); else window.scrollTo(0, 0);
+    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); else window.scrollTo({ top: 0, behavior: "instant" });
   }
   window.addEventListener("hashchange", route);
 
