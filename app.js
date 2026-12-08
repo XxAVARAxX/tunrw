@@ -6,7 +6,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var SIGNUP = "https://l.instagram.com/?u=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLScoJC615em3C7VC911gsHPzwxYhgztD2-uTR5A4e-uBlE1sxw%2Fviewform%3Fusp%3Dheader%26utm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio&e=AUAb2nIJ0bqP0zi9CIH25gdIXgqyR5uy8Gct2S6HgjcobUomRgPkZjQj7596y1INMh7k406C9Ash4ekAchAS_0tU7qjewjbqvR07X3BOrgxvz85FiV6k9Fs125a3Wh-T42QMoXyu6gEf2DSzmU70nXk";
 
-  var state = { session: null, profile: null, posts: [], photos: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
+  var state = { session: null, profile: null, posts: [], photos: [], sponsors: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
 
   document.querySelectorAll("[data-signup]").forEach(function (a) { a.href = SIGNUP; });
 
@@ -35,12 +35,13 @@
   var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
   var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
   function myTeams() { return (state.profile && state.profile.teams) || []; }
-  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["members", "Manage members"]];
+  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["sponsors", "Sponsors page"], ["members", "Manage members"]];
   function myAccess() { return (state.profile && state.profile.post_access) || []; }
   function hasAccess(a) { return isAdmin() || ((role() === "team" || role() === "visitor") && myAccess().indexOf(a) > -1); }
   function canHome() { return hasAccess("home"); }
   function canEps() { return hasAccess("episodes"); }
   function canTeamPage() { return hasAccess("team"); }
+  function canSponsors() { return hasAccess("sponsors"); }
   function canManage() { return hasAccess("members"); }
   function isTeam() { return role() === "team" || role() === "admin"; }
   function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
@@ -72,6 +73,7 @@
     posts: { image: true, def: "orig", fields: [["kind", "select", "Type", [["event", "Event"], ["info", "Information"], ["photo", "Photo"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["place", "text", "Place"], ["body", "textarea", "Text"], ["link", "url", "Instagram link (https)"]] },
     photos: { image: true, def: "tall", fields: [["title", "text", "Caption"]] },
     episodes: { image: true, def: "wide", fields: [["title", "text", "Title"], ["when_date", "date", "Date"], ["body", "textarea", "Text"], ["link", "url", "Link (https)"]] },
+    sponsors: { image: true, nopos: true, fields: [["name", "text", "Sponsor name"], ["body", "textarea", "About the sponsor"], ["link", "url", "Website (https)"]] },
     team_items: { image: false, fields: [["kind", "select", "Type", [["meeting", "Meeting"], ["info", "Info"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["time_text", "time", "Time"], ["place", "text", "Place"], ["body", "textarea", "Text"]] }
   };
   function openEdit(table, row) {
@@ -90,17 +92,20 @@
       prev = h("img", { alt: "Preview", style: "width:100%;border-radius:12px;display:block;max-height:260px;object-fit:cover" });
       if (safeUrl(row.image_url)) prev.src = safeUrl(row.image_url); else prev.hidden = true;
       fileEl = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif" });
-      xr = h("input", { type: "range", min: "0", max: "100", value: String(pos.x) });
-      yr = h("input", { type: "range", min: "0", max: "100", value: String(pos.y) });
-      sh = h("select", null, h("option", { value: "orig", text: "Original" }), h("option", { value: "wide", text: "Wide 16:9" }), h("option", { value: "square", text: "Square" }), h("option", { value: "tall", text: "Portrait 4:5" }));
-      sh.value = pos.shape;
-      var upd = function () { applyPos(prev, xr.value + " " + yr.value + " " + sh.value); };
-      [xr, yr, sh].forEach(function (e) { e.addEventListener("input", upd); }); upd();
+      if (!cfg.nopos) {
+        xr = h("input", { type: "range", min: "0", max: "100", value: String(pos.x) });
+        yr = h("input", { type: "range", min: "0", max: "100", value: String(pos.y) });
+        sh = h("select", null, h("option", { value: "orig", text: "Original" }), h("option", { value: "wide", text: "Wide 16:9" }), h("option", { value: "square", text: "Square" }), h("option", { value: "tall", text: "Portrait 4:5" }));
+        sh.value = pos.shape;
+        var upd = function () { applyPos(prev, xr.value + " " + yr.value + " " + sh.value); };
+        [xr, yr, sh].forEach(function (e) { e.addEventListener("input", upd); }); upd();
+      }
       fileEl.addEventListener("change", function () {
         var f = fileEl.files[0]; if (!f) return;
         prev.src = URL.createObjectURL(f); prev.hidden = false;
       });
-      form.append(prev, h("label", null, "Replace photo (optional)", fileEl), h("label", null, "Shape", sh), h("label", null, "Move photo left / right", xr), h("label", null, "Move photo up / down", yr));
+      form.append(prev, h("label", null, "Replace photo (optional)", fileEl));
+      if (!cfg.nopos) form.append(h("label", null, "Shape", sh), h("label", null, "Move photo left / right", xr), h("label", null, "Move photo up / down", yr));
     }
     var save = h("button", { class: "btn btn-red", type: "submit", text: "Save changes" });
     var cancel = h("button", { class: "link-btn", type: "button", text: "Cancel", onclick: function () { dlg2.close(); dlg2.remove(); } });
@@ -108,13 +113,13 @@
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var upd2 = {};
-      cfg.fields.forEach(function (f) { var v = inputs[f[0]].value.trim(); upd2[f[0]] = (v === "" && f[0] !== "title" && f[0] !== "kind") ? null : v; });
+      cfg.fields.forEach(function (f) { var v = inputs[f[0]].value.trim(); upd2[f[0]] = (v === "" && f[0] !== "title" && f[0] !== "name" && f[0] !== "kind") ? null : v; });
       if (upd2.link && !httpsOnly(upd2.link)) { msg.textContent = "The link must start with https://"; return; }
-      if ("title" in upd2 && !upd2.title) { msg.textContent = "Title is required."; return; }
+      if (("title" in upd2 && !upd2.title) || ("name" in upd2 && !upd2.name)) { msg.textContent = "Title is required."; return; }
       msg.textContent = "Saving…"; save.disabled = true;
       Promise.resolve().then(function () { return cfg.image && fileEl.files[0] ? upload(fileEl.files[0], table) : null; })
         .then(function (u) {
-          if (cfg.image) { if (u) upd2.image_url = u; upd2.image_pos = xr.value + " " + yr.value + " " + sh.value; }
+          if (cfg.image) { if (u) upd2.image_url = u; if (!cfg.nopos) upd2.image_pos = xr.value + " " + yr.value + " " + sh.value; }
           return sb.from(table).update(upd2).eq("id", row.id);
         }).then(must).then(function () { dlg2.close(); dlg2.remove(); return reloadData(); })
         .catch(function (e) { msg.textContent = errText(e); save.disabled = false; });
@@ -285,6 +290,22 @@
       gal.append(h("figure", null, gi, h("figcaption", { text: p.title || "" }), canHome() ? rowActions("photos", p) : null));
     });
   }
+  function renderSponsors() {
+    var grid = $("#sponsGrid"); if (!grid) return;
+    grid.querySelectorAll("[data-dyn]").forEach(function (n) { n.remove(); });
+    var slot = grid.querySelector(".slot");
+    state.sponsors.forEach(function (sp) {
+      var logo = safeUrl(sp.image_url), link = httpsOnly(sp.link);
+      var card = h("div", { class: "card", "data-dyn": "1" },
+        logo ? h("div", { class: "spons-logo" }, h("img", { src: logo, alt: sp.name || "Sponsor logo", loading: "lazy" })) : null,
+        h("h3", { text: sp.name || "" }),
+        sp.body ? h("p", { style: "margin-top:8px;white-space:pre-line;overflow-wrap:anywhere", text: sp.body }) : null,
+        link ? h("p", { style: "margin-top:12px" }, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", style: "font-weight:600;overflow-wrap:anywhere", text: link.replace(/^https:\/\//, "").replace(/\/$/, "") })) : null,
+        canSponsors() ? h("div", { style: "margin-top:12px" }, rowActions("sponsors", sp)) : null
+      );
+      grid.insertBefore(card, slot);
+    });
+  }
   function renderEpisodes() {
     var g = $("#episodes"); g.replaceChildren();
     if (!sb) { g.append(h("div", { class: "empty", text: "Episodes appear here once Supabase is connected. Watch on YouTube meanwhile." })); return; }
@@ -424,9 +445,9 @@
       txt.textContent = "Signed in as " + who + " · " + label + (myTeams().length ? " · " + myTeams().map(function (t) { return TEAM_LABEL[t] || t; }).join(", ") : "");
       bar.hidden = false;
     } else bar.hidden = true;
-    [["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage()]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
+    [["#sponsorComposer", canSponsors()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage()]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
-  function renderAll() { renderAuth(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
+  function renderAll() { renderAuth(); renderSponsors(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
 
   /* ---------- data ---------- */
   function loadPublic() {
@@ -434,10 +455,11 @@
     return Promise.all([
       sb.from("posts").select("*").order("created_at", { ascending: false }).limit(60),
       sb.from("episodes").select("*").order("created_at", { ascending: false }).limit(60),
-      sb.from("photos").select("*").order("created_at", { ascending: false }).limit(200)
+      sb.from("photos").select("*").order("created_at", { ascending: false }).limit(200),
+      sb.from("sponsors").select("*").order("created_at", { ascending: true }).limit(100)
     ]).then(function (r) {
       if (r[0].error || r[1].error) state.loadErr = true;
-      state.posts = r[0].data || []; state.eps = r[1].data || []; state.photos = r[2].data || [];
+      state.posts = r[0].data || []; state.eps = r[1].data || []; state.photos = r[2].data || []; state.sponsors = r[3].data || [];
       state.postsReady = state.epsReady = true; renderAll();
     });
   }
@@ -537,6 +559,13 @@
     return files.reduce(function (p, f) {
       return p.then(function () { return upload(f, "photos"); }).then(function (u) { return sb.from("photos").insert({ title: cap, image_url: u }); }).then(must);
     }, Promise.resolve());
+  });
+  wire("#sponsorForm", "#spMsg", function () {
+    var link = $("#spLink").value.trim(), logo = $("#spLogo").files[0];
+    if (link && !httpsOnly(link)) throw { message: "The link must start with https://" };
+    var row = { name: $("#spName").value.trim(), body: $("#spBody").value.trim() || null, link: link || null };
+    return Promise.resolve().then(function () { return logo ? upload(logo, "sponsors") : null; })
+      .then(function (u) { row.image_url = u; return sb.from("sponsors").insert(row); }).then(must);
   });
   wire("#epForm", "#eMsg", function () {
     var link = $("#eLink").value.trim(), img = $("#eImage").files[0];
