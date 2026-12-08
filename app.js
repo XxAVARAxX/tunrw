@@ -46,6 +46,19 @@
     return b;
   }
 
+  function photoDelBtn(p) {
+    var armed = false, b = h("button", { class: "link-btn", type: "button", text: "Delete photo" });
+    b.addEventListener("click", function () {
+      if (!armed) { armed = true; b.textContent = "Tap again to delete"; setTimeout(function () { armed = false; b.textContent = "Delete photo"; }, 4000); return; }
+      var q = p.kind === "photo" ? sb.from("posts").delete().eq("id", p.id) : sb.from("posts").update({ image_url: null }).eq("id", p.id);
+      q.then(function (r) {
+        if (r.error) { b.textContent = "Could not delete"; return; }
+        reloadData();
+      });
+    });
+    return b;
+  }
+
   /* ---------- router ---------- */
   var routes = ["home", "nawarni", "merch", "sponsors", "team", "members"], sections = ["updates", "about", "contact"];
   function route() {
@@ -123,7 +136,7 @@
     $("#photos").hidden = !imgs.length;
     gal.replaceChildren();
     imgs.forEach(function (p) {
-      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" })));
+      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" }), isAdmin() ? photoDelBtn(p) : null));
     });
   }
   function renderEpisodes() {
