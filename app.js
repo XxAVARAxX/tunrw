@@ -198,6 +198,28 @@
   setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
   if (themeSw) themeSw.addEventListener("click", function () { setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); });
 
+  /* ---------- scroll reveal ---------- */
+  (function () {
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var SEL = ".post, .ep, .card, .merch-photo, .gallery figure, .sec-head, .hero-grid, .disc, .spons-logo, .aud, .pin";
+    var io = new IntersectionObserver(function (entries) {
+      var n = 0;
+      entries.forEach(function (en) {
+        var el = en.target;
+        if (en.isIntersecting) { el.style.transitionDelay = Math.min(n, 5) * 70 + "ms"; n++; el.classList.add("in"); }
+        else { el.style.transitionDelay = "0ms"; el.classList.remove("in"); }
+      });
+    }, { threshold: 0.1, rootMargin: "0px 0px -5% 0px" });
+    function watch(root) {
+      if (root.nodeType !== 1) return;
+      var list = root.matches && root.matches(SEL) ? [root] : [];
+      list = list.concat([].slice.call(root.querySelectorAll(SEL)));
+      list.forEach(function (el) { if (!el.dataset.rv) { el.dataset.rv = "1"; el.classList.add("rv"); io.observe(el); } });
+    }
+    watch(document.body);
+    new MutationObserver(function (muts) { muts.forEach(function (m) { m.addedNodes.forEach(watch); }); }).observe(document.body, { childList: true, subtree: true });
+  })();
+
   /* ---------- copy phone ---------- */
   var cp = $("#copyPhone");
   if (cp) cp.addEventListener("click", function () {

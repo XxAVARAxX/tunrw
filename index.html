@@ -251,6 +251,10 @@ html[data-theme="dark"] .foot .by a{background:#fff;border-radius:12px;padding:8
 html[data-theme="dark"] .post:hover,html[data-theme="dark"] .card:hover{box-shadow:0 14px 30px rgba(0,0,0,.55)}
 html[data-theme="dark"] .composer input,html[data-theme="dark"] .composer select,html[data-theme="dark"] .composer textarea{color:var(--ink)}
 body,.top,.foot,.post,.card,.composer,dialog{transition:background-color .4s ease,color .4s ease,border-color .4s ease}
+
+/* scroll reveal: items pop in when they enter the screen, both scrolling down and up */
+.rv{opacity:0;translate:0 36px;scale:.96;transition:opacity .6s ease,translate .75s cubic-bezier(.22,.9,.3,1.1),scale .75s cubic-bezier(.22,.9,.3,1.1),transform .3s cubic-bezier(.22,.8,.3,1),box-shadow .3s ease;will-change:opacity,translate}
+.rv.in{opacity:1;translate:0 0;scale:1}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 [hidden]{display:none!important}
