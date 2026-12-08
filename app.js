@@ -188,6 +188,16 @@
     else if (target === 0) window.scrollTo(0, 0); else target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  /* ---------- dark / light switch ---------- */
+  var themeSw = $("#themeSwitch");
+  function setTheme(t, save) {
+    document.documentElement.dataset.theme = t;
+    if (themeSw) themeSw.setAttribute("aria-checked", t === "dark" ? "true" : "false");
+    if (save) { try { localStorage.setItem("tunrw-theme", t); } catch (e) {} }
+  }
+  setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
+  if (themeSw) themeSw.addEventListener("click", function () { setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); });
+
   /* ---------- copy phone ---------- */
   var cp = $("#copyPhone");
   if (cp) cp.addEventListener("click", function () {

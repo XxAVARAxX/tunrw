@@ -9,10 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<script>try{var __t=localStorage.getItem("tunrw-theme");if(__t!=="dark"&&__t!=="light")__t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=__t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
 /* Layout: white sticky header with the TunRW logo, hash-routed pages, red disc motif taken from the logo.
    Home, Merch, Sponsors, Team are red/white/black. Nawarni flips to black, dark red and a little yellow.
-   AOK sits in a white band at the bottom of every page. Single committed look, no dark toggle. */
+   AOK sits in a white band at the bottom of every page. Light and dark themes with an iPhone style switch. */
 :root{
   --red:#D7141A; --red-deep:#A80F14; --ink:#141010; --paper:#FFFFFF; --soft:#F7F2F1; --line:#E8DCDB; --muted:#665A59;
   --n-bg:#0C0A0A; --n-card:#161111; --n-red:#8A1A1E; --n-yel:#F0C02A; --n-fg:#F4EFEA; --n-mut:#B9AEA8; --n-line:#2B2222;
@@ -29,7 +30,7 @@ html.lenis,html.lenis body{height:auto}
 .lenis.lenis-stopped{overflow:clip}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
 body[data-page="nawarni"]{background:var(--n-bg)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:#FFFFFF}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--paper)}
 img,svg{max-width:100%}
 a{color:inherit}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.08;letter-spacing:-0.015em}
@@ -44,7 +45,7 @@ p{margin:0}
 .nw :focus-visible{outline-color:var(--n-yel)}
 
 /* header */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:#FFFFFF;border-bottom:1px solid var(--line)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:8px}
 .brand{display:flex;align-items:center;flex:0 0 auto}
 .brand img{display:block;height:44px;width:auto}
@@ -102,7 +103,7 @@ p{margin:0}
 .composer summary{cursor:pointer;font-weight:600}
 .composer form{display:grid;gap:12px;margin-top:14px}
 .composer label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
-.composer input,.composer select,.composer textarea{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:#FFFFFF;color:var(--ink);width:100%;min-width:0}
+.composer input,.composer select,.composer textarea{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);width:100%;min-width:0}
 .composer textarea{min-height:90px;resize:vertical}
 .row2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .form-msg{font-size:.9rem;min-height:1.2em}
@@ -225,6 +226,31 @@ dialog[open]::backdrop{animation:fadeIn .28s ease both}
 .gallery{scroll-behavior:smooth}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:8px}
 @media (hover:none){.post:hover,.ep:hover,.card:hover,.btn:hover{transform:none;box-shadow:none}}
+
+/* theme switch */
+.theme-switch{position:relative;width:54px;height:32px;border-radius:999px;border:0;padding:0;cursor:pointer;background:#D3CBC8;flex:0 0 auto;transition:background-color .4s ease;-webkit-tap-highlight-color:transparent}
+.theme-switch .knob{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3),0 0 1px rgba(0,0,0,.2);display:grid;place-items:center;transition:transform .5s cubic-bezier(.3,1.4,.5,1),width .22s ease}
+.theme-switch:active .knob{width:33px}
+.theme-switch[aria-checked="true"]{background:var(--red)}
+.theme-switch[aria-checked="true"] .knob{transform:translateX(22px)}
+.theme-switch[aria-checked="true"]:active .knob{transform:translateX(15px)}
+.theme-switch .knob svg{position:absolute;width:16px;height:16px;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .25s ease}
+.theme-switch .sun{color:#F0A000}
+.theme-switch .moon{color:#3A3350;opacity:0;transform:rotate(-70deg) scale(.5)}
+.theme-switch[aria-checked="true"] .sun{opacity:0;transform:rotate(70deg) scale(.5)}
+.theme-switch[aria-checked="true"] .moon{opacity:1;transform:none}
+.actions{align-items:center}
+/* dark theme */
+html[data-theme="dark"]{--ink:#F4EFEA;--paper:#120E0E;--soft:#1C1616;--line:#32292A;--muted:#B3A7A2;color-scheme:dark}
+html[data-theme="dark"] .pill-info,html[data-theme="dark"] .btn-ghost:hover,html[data-theme="dark"] .tab[aria-selected="true"]{color:var(--paper)}
+html[data-theme="dark"] .nav a[aria-current="page"],html[data-theme="dark"] .nav a[aria-current="page"]:hover{color:#141010}
+html[data-theme="dark"] .nav-pill{background:linear-gradient(180deg,#FFFFFF,#E7DFD9);box-shadow:0 6px 16px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-theme="dark"] .brand img{background:#fff;border-radius:12px;padding:3px 8px;height:44px}
+html[data-theme="dark"] .foot{background:var(--soft)}
+html[data-theme="dark"] .foot .by a{background:#fff;border-radius:12px;padding:8px 14px;display:inline-block}
+html[data-theme="dark"] .post:hover,html[data-theme="dark"] .card:hover{box-shadow:0 14px 30px rgba(0,0,0,.55)}
+html[data-theme="dark"] .composer input,html[data-theme="dark"] .composer select,html[data-theme="dark"] .composer textarea{color:var(--ink)}
+body,.top,.foot,.post,.card,.composer,dialog{transition:background-color .4s ease,color .4s ease,border-color .4s ease}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 [hidden]{display:none!important}
@@ -239,9 +265,9 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
 .tab[aria-selected="true"]{background:var(--ink);color:#fff}
 .dlg-form{display:grid;gap:12px}
 .dlg-form label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
-.dlg-form input{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%;min-width:0}
+.dlg-form input{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);width:100%;min-width:0}
 #editDlg{max-height:92vh;overflow:auto}
-.dlg-form select,.dlg-form textarea{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%;min-width:0}
+.dlg-form select,.dlg-form textarea{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);width:100%;min-width:0}
 .dlg-form textarea{min-height:90px;resize:vertical}
 .member-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 </style>
@@ -264,6 +290,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
       <a href="#members" data-nav="members" id="navMembers" hidden>Members <span class="badge" id="pendBadge" hidden></span></a>
     </nav>
     <div class="actions">
+      <button class="theme-switch" type="button" id="themeSwitch" role="switch" aria-checked="false" aria-label="Dark mode"><span class="knob"><svg class="sun" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></span></button>
       <button class="btn btn-ghost btn-sm" type="button" id="loginBtn">Login</button>
       <button class="btn btn-red btn-sm" type="button" id="signupBtn">Create account</button>
       <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn" hidden>Log out</button>
