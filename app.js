@@ -1,0 +1,353 @@
+(function () {
+  "use strict";
+  var CFG = window.TUNRW_CONFIG || {};
+  var configured = !!(CFG.supabaseUrl && CFG.supabaseKey && String(CFG.supabaseUrl).indexOf("YOUR") < 0 && window.supabase);
+  var sb = configured ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
+  var $ = function (s) { return document.querySelector(s); };
+  var SIGNUP = "https://l.instagram.com/?u=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLScoJC615em3C7VC911gsHPzwxYhgztD2-uTR5A4e-uBlE1sxw%2Fviewform%3Fusp%3Dheader%26utm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio&e=AUAb2nIJ0bqP0zi9CIH25gdIXgqyR5uy8Gct2S6HgjcobUomRgPkZjQj7596y1INMh7k406C9Ash4ekAchAS_0tU7qjewjbqvR07X3BOrgxvz85FiV6k9Fs125a3Wh-T42QMoXyu6gEf2DSzmU70nXk";
+
+  var state = { session: null, profile: null, posts: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
+
+  document.querySelectorAll("[data-signup]").forEach(function (a) { a.href = SIGNUP; });
+
+  /* ---------- helpers ---------- */
+  function h(tag, attrs) {
+    var e = document.createElement(tag), a = attrs || {};
+    Object.keys(a).forEach(function (k) {
+      var v = a[k];
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null) continue; e.append(c); }
+    return e;
+  }
+  function safeUrl(u) { return /^(https:\/\/|assets\/)/i.test(u || "") ? u : null; }
+  function httpsOnly(u) { return /^https:\/\//i.test(u || "") ? u : null; }
+  function fmtDate(s) {
+    if (!s) return "";
+    var d = new Date(s + "T00:00:00"); if (isNaN(d)) return "";
+    return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  }
+  function role() { return state.profile ? state.profile.role : null; }
+  function isAdmin() { return role() === "admin"; }
+  function isTeam() { return role() === "team" || role() === "admin"; }
+  function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
+  function delBtn(table, id) {
+    var armed = false, b = h("button", { class: "link-btn", type: "button", text: "Delete" });
+    b.addEventListener("click", function () {
+      if (!armed) { armed = true; b.textContent = "Tap again to delete"; setTimeout(function () { armed = false; b.textContent = "Delete"; }, 4000); return; }
+      sb.from(table).delete().eq("id", id).then(function (r) {
+        if (r.error) { b.textContent = "Could not delete"; return; }
+        reloadData();
+      });
+    });
+    return b;
+  }
+
+  /* ---------- router ---------- */
+  var routes = ["home", "nawarni", "merch", "sponsors", "team", "members"], sections = ["updates", "about", "contact"];
+  function route() {
+    var hsh = (location.hash || "#home").slice(1), page = hsh, scrollTo = null;
+    if (sections.indexOf(hsh) > -1) { page = "home"; scrollTo = hsh; }
+    if (routes.indexOf(page) < 0) page = "home";
+    if (page === "members" && !isAdmin()) page = "home";
+    document.body.dataset.page = page;
+    document.querySelectorAll("[data-route]").forEach(function (s) { s.hidden = s.dataset.route !== page; });
+    document.querySelectorAll("[data-nav]").forEach(function (a) {
+      if (a.dataset.nav === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    var t = scrollTo && document.getElementById(scrollTo);
+    if (t) t.scrollIntoView(); else window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- copy phone ---------- */
+  var cp = $("#copyPhone");
+  if (cp) cp.addEventListener("click", function () {
+    var msg = $("#copyMsg"), txt = $("#phoneTxt").textContent;
+    function fallback() {
+      var r = document.createRange(); r.selectNodeContents($("#phoneTxt"));
+      var s = getSelection(); s.removeAllRanges(); s.addRange(r); msg.textContent = "Number selected. Copy it.";
+    }
+    try { navigator.clipboard.writeText(txt).then(function () { msg.textContent = "Copied."; }, fallback); } catch (e) { fallback(); }
+  });
+
+  /* ---------- gallery ---------- */
+  var gal = $("#gallery");
+  function galMove(d) { gal.scrollTo({ left: gal.scrollLeft + d * Math.max(260, gal.clientWidth * 0.8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  $("#galPrev").addEventListener("click", function () { galMove(-1); });
+  $("#galNext").addEventListener("click", function () { galMove(1); });
+  gal.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") { e.preventDefault(); galMove(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); galMove(1); } });
+
+  /* ---------- renderers ---------- */
+  function renderTeaser() {
+    var box = $("#teaser"); if (!state.postsReady || !state.posts.length) return;
+    var today = new Date().toISOString().slice(0, 10);
+    var ev = state.posts.filter(function (p) { return p.kind === "event"; });
+    var up = ev.filter(function (p) { return p.when_date && p.when_date >= today; }).sort(function (a, b) { return a.when_date < b.when_date ? -1 : 1; })[0];
+    var pick = up || ev[0] || state.posts[0];
+    box.replaceChildren(
+      h("span", { class: "label", text: up ? "Next event" : (pick.kind === "event" ? "Latest event" : "Latest news") }),
+      h("h3", { text: pick.title || "" }),
+      h("p", { text: [fmtDate(pick.when_date), pick.place].filter(Boolean).join(" · ") })
+    );
+  }
+  function postCard(p) {
+    var kind = ["event", "info", "photo"].indexOf(p.kind) > -1 ? p.kind : "info";
+    var meta = [fmtDate(p.when_date), p.place].filter(Boolean).join(" · ");
+    var img = safeUrl(p.image_url), vid = safeUrl(p.video_url), pos = safeUrl(p.poster_url), link = httpsOnly(p.link);
+    var media = vid ? h("video", { src: vid, poster: pos, controls: true, preload: "metadata", playsinline: true, "aria-label": p.title || "Video" })
+      : (img ? h("img", { src: img, alt: p.title || "Photo", loading: "lazy" }) : null);
+    var pad = h("div", { class: "pad" },
+      h("div", null, h("span", { class: "pill pill-" + kind, text: kind === "info" ? "Info" : kind })),
+      h("h3", { text: p.title || "" }),
+      meta ? h("p", { class: "meta", text: meta }) : null,
+      p.body ? h("p", { class: "body", text: p.body }) : null,
+      link ? h("div", null, h("a", { class: "btn btn-red btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: "View on Instagram" })) : null,
+      isAdmin() ? h("div", null, delBtn("posts", p.id)) : null
+    );
+    return h("article", { class: "post" }, media, pad);
+  }
+  function renderFeed() {
+    var feed = $("#feed"); feed.replaceChildren();
+    if (!sb) { feed.append(h("div", { class: "empty", text: "The site is not connected to Supabase yet. See README.md." })); return; }
+    if (state.loadErr) { feed.append(h("div", { class: "empty", text: "Could not load updates. Try again later." })); return; }
+    if (!state.postsReady) { feed.append(h("div", { class: "empty", text: "Loading updates…" })); return; }
+    if (!state.posts.length) { feed.append(h("div", { class: "empty", text: "No updates yet. New events and information will appear here." })); return; }
+    state.posts.forEach(function (p) { feed.append(postCard(p)); });
+  }
+  function renderGallery() {
+    var imgs = state.posts.filter(function (p) { return safeUrl(p.image_url) && !safeUrl(p.video_url); });
+    $("#photos").hidden = !imgs.length;
+    gal.replaceChildren();
+    imgs.forEach(function (p) {
+      gal.append(h("figure", null, h("img", { src: safeUrl(p.image_url), alt: p.title || "TunRW photo", loading: "lazy" }), h("figcaption", { text: p.title || "" })));
+    });
+  }
+  function renderEpisodes() {
+    var g = $("#episodes"); g.replaceChildren();
+    if (!sb) { g.append(h("div", { class: "empty", text: "Episodes appear here once Supabase is connected. Watch on YouTube meanwhile." })); return; }
+    if (!state.epsReady) { g.append(h("div", { class: "empty", text: "Loading episodes…" })); return; }
+    if (!state.eps.length) { g.append(h("div", { class: "empty", text: "The first episode is coming soon." })); return; }
+    state.eps.forEach(function (e) {
+      var link = httpsOnly(e.link), img = safeUrl(e.image_url);
+      g.append(h("article", { class: "ep" },
+        img ? h("img", { src: img, alt: e.title || "Episode", loading: "lazy" }) : null,
+        e.when_date ? h("p", { class: "meta", text: fmtDate(e.when_date) }) : null,
+        h("h3", { text: e.title || "" }),
+        e.body ? h("p", { class: "body", text: e.body }) : null,
+        link ? h("a", { class: "btn btn-yel btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: /youtu/i.test(link) ? "Watch on YouTube" : "Listen" }) : null,
+        isAdmin() ? h("div", null, delBtn("episodes", e.id)) : null
+      ));
+    });
+  }
+  function renderTeam() {
+    var locked = $("#teamLocked"), open = $("#teamOpen");
+    locked.hidden = isTeam(); open.hidden = !isTeam();
+    if (!isTeam()) {
+      var txt, btn = $("#teamLoginBtn");
+      if (!state.session) { txt = "Log in with your approved team account to see this page."; btn.hidden = false; btn.textContent = "Login"; }
+      else if (role() === "pending") { txt = "Your account is waiting for approval from the TunRW admin."; btn.hidden = true; }
+      else { txt = "Your account does not have team access. Ask the TunRW admin."; btn.hidden = true; }
+      $("#teamLockedText").textContent = txt;
+      return;
+    }
+    var sg = $("#teamSched"), ig = $("#teamInfo"); sg.replaceChildren(); ig.replaceChildren();
+    if (!state.teamReady) { sg.append(h("div", { class: "empty", text: "Loading…" })); return; }
+    var today = new Date().toISOString().slice(0, 10);
+    var meets = state.team.filter(function (x) { return x.kind === "meeting"; });
+    var infos = state.team.filter(function (x) { return x.kind !== "meeting"; });
+    var up = meets.filter(function (x) { return !x.when_date || x.when_date >= today; }).sort(function (a, b) { return (a.when_date || "9") < (b.when_date || "9") ? -1 : 1; });
+    var past = meets.filter(function (x) { return x.when_date && x.when_date < today; }).sort(function (a, b) { return a.when_date < b.when_date ? 1 : -1; });
+    if (!meets.length) sg.append(h("div", { class: "empty", text: "No meetings scheduled yet." }));
+    up.concat(past).forEach(function (m) {
+      var isPast = m.when_date && m.when_date < today;
+      var meta = [fmtDate(m.when_date), m.time_text, m.place].filter(Boolean).join(" · ");
+      sg.append(h("article", { class: "post", style: isPast ? "opacity:.6" : null }, h("div", { class: "pad" },
+        h("div", null, h("span", { class: "pill " + (isPast ? "pill-photo" : "pill-event"), text: isPast ? "Past" : "Meeting" })),
+        h("h3", { text: m.title || "" }),
+        meta ? h("p", { class: "meta", text: meta }) : null,
+        m.body ? h("p", { class: "body", text: m.body }) : null,
+        isAdmin() ? h("div", null, delBtn("team_items", m.id)) : null
+      )));
+    });
+    if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
+    infos.forEach(function (x) {
+      ig.append(h("article", { class: "post" }, h("div", { class: "pad" },
+        h("div", null, h("span", { class: "pill pill-info", text: "Info" })),
+        h("h3", { text: x.title || "" }),
+        x.body ? h("p", { class: "body", text: x.body }) : null,
+        isAdmin() ? h("div", null, delBtn("team_items", x.id)) : null
+      )));
+    });
+  }
+  function setRole(id, r) {
+    sb.from("profiles").update({ role: r }).eq("id", id).then(function (res) {
+      if (res.error) { alert_(res.error); return; }
+      loadMembers();
+    });
+  }
+  function alert_(e) { var m = $("#memberMsg"); if (m) m.textContent = errText(e); }
+  function renderMembers() {
+    var g = $("#memberList"); g.replaceChildren();
+    var pend = state.members.filter(function (m) { return m.role === "pending"; }).length;
+    var badge = $("#pendBadge"); badge.hidden = !pend; badge.textContent = pend;
+    if (!state.members.length) { g.append(h("div", { class: "empty", text: "No accounts yet." })); return; }
+    var order = { pending: 0, team: 1, visitor: 2, admin: 3, rejected: 4 };
+    state.members.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); }).forEach(function (m) {
+      var mine = state.session && m.id === state.session.user.id;
+      var actions = h("div", { class: "member-actions" });
+      if (!mine && m.role !== "admin") {
+        [["team", "Team"], ["visitor", "Visitor"], ["rejected", "Reject"]].forEach(function (a) {
+          if (m.role !== a[0]) actions.append(h("button", { class: "btn btn-sm " + (a[0] === "team" ? "btn-red" : "btn-ghost"), type: "button", text: a[1], onclick: function () { setRole(m.id, a[0]); } }));
+        });
+      }
+      g.append(h("article", { class: "post" }, h("div", { class: "pad" },
+        h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
+        h("h3", { text: m.full_name || "No name" }),
+        h("p", { class: "meta", text: m.email || "" }),
+        h("p", { class: "meta", text: m.phone || "" }),
+        actions
+      )));
+    });
+  }
+  function renderAuth() {
+    var u = state.session ? state.session.user : null;
+    $("#loginBtn").hidden = !!u; $("#signupBtn").hidden = !!u; $("#logoutBtn").hidden = !u;
+    $("#navMembers").hidden = !isAdmin();
+    var bar = $("#statusBar"), txt = $("#statusTxt");
+    if (u && state.profile) {
+      var who = state.profile.full_name || u.email;
+      var label = { pending: "Waiting for approval", visitor: "Visitor", team: "Team member", admin: "Admin", rejected: "Access declined" }[role()] || role();
+      txt.textContent = "Signed in as " + who + " · " + label;
+      bar.hidden = false;
+    } else bar.hidden = true;
+    ["#postComposer", "#epComposer", "#teamComposer"].forEach(function (s) { $(s).hidden = !isAdmin(); });
+  }
+  function renderAll() { renderAuth(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
+
+  /* ---------- data ---------- */
+  function loadPublic() {
+    if (!sb) { state.postsReady = state.epsReady = true; renderAll(); return Promise.resolve(); }
+    return Promise.all([
+      sb.from("posts").select("*").order("created_at", { ascending: false }).limit(60),
+      sb.from("episodes").select("*").order("created_at", { ascending: false }).limit(60)
+    ]).then(function (r) {
+      if (r[0].error || r[1].error) state.loadErr = true;
+      state.posts = r[0].data || []; state.eps = r[1].data || [];
+      state.postsReady = state.epsReady = true; renderAll();
+    });
+  }
+  function loadTeam() {
+    if (!sb || !isTeam()) { state.team = []; state.teamReady = false; return Promise.resolve(); }
+    return sb.from("team_items").select("*").order("created_at", { ascending: false }).limit(200).then(function (r) {
+      state.team = r.data || []; state.teamReady = true; renderAll();
+    });
+  }
+  function loadMembers() {
+    if (!sb || !isAdmin()) { state.members = []; return Promise.resolve(); }
+    return sb.from("profiles").select("*").then(function (r) { state.members = r.data || []; renderAll(); });
+  }
+  function reloadData() { return Promise.all([loadPublic(), loadTeam()]); }
+  function refreshUser() {
+    if (!sb) { renderAll(); return Promise.resolve(); }
+    if (!state.session) { state.profile = null; state.team = []; state.members = []; state.teamReady = false; renderAll(); route(); return Promise.resolve(); }
+    return sb.from("profiles").select("*").eq("id", state.session.user.id).maybeSingle().then(function (r) {
+      state.profile = r.data || null; renderAll();
+      return Promise.all([loadTeam(), loadMembers()]);
+    }).then(function () { renderAll(); route(); });
+  }
+
+  /* ---------- auth dialog ---------- */
+  var dlg = $("#authDlg");
+  function openDlg(tab) {
+    showTab(tab);
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function closeDlg() { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
+  function showTab(tab) {
+    var login = tab !== "signup";
+    $("#loginForm").hidden = !login; $("#signupForm").hidden = login;
+    $("#tabLogin").setAttribute("aria-selected", login ? "true" : "false");
+    $("#tabSignup").setAttribute("aria-selected", login ? "false" : "true");
+    $("#loginMsg").textContent = ""; $("#signupMsg").textContent = "";
+  }
+  $("#loginBtn").addEventListener("click", function () { openDlg("login"); });
+  $("#signupBtn").addEventListener("click", function () { openDlg("signup"); });
+  $("#teamLoginBtn").addEventListener("click", function () { openDlg("login"); });
+  $("#tabLogin").addEventListener("click", function () { showTab("login"); });
+  $("#tabSignup").addEventListener("click", function () { showTab("signup"); });
+  $("#dlgClose").addEventListener("click", closeDlg);
+  $("#logoutBtn").addEventListener("click", function () { if (sb) sb.auth.signOut(); });
+
+  $("#loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var m = $("#loginMsg");
+    if (!sb) { m.textContent = "The site is not connected to Supabase yet."; return; }
+    m.textContent = "Logging in…";
+    sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lPass").value }).then(function (r) {
+      if (r.error) { m.textContent = r.error.message; return; }
+      $("#loginForm").reset(); m.textContent = ""; closeDlg();
+    });
+  });
+  $("#signupForm").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var m = $("#signupMsg");
+    if (!sb) { m.textContent = "The site is not connected to Supabase yet."; return; }
+    m.textContent = "Creating account…";
+    sb.auth.signUp({
+      email: $("#sEmail").value.trim(), password: $("#sPass").value,
+      options: { data: { full_name: $("#sName").value.trim(), phone: $("#sPhone").value.trim() } }
+    }).then(function (r) {
+      if (r.error) { m.textContent = r.error.message; return; }
+      $("#signupForm").reset();
+      m.textContent = "Account created. Check your email to confirm it, then log in. The TunRW admin will approve your account.";
+    });
+  });
+
+  /* ---------- admin forms ---------- */
+  function upload(file, folder) {
+    var ext = ((file.name.split(".").pop() || "bin") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+    var path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    return sb.storage.from("media").upload(path, file, { contentType: file.type || undefined, upsert: false }).then(function (r) {
+      if (r.error) throw r.error;
+      return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+    });
+  }
+  function wire(formId, msgId, fn) {
+    var f = $(formId), m = $(msgId); if (!f) return;
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault(); m.textContent = "Saving…";
+      Promise.resolve().then(fn).then(function () { f.reset(); m.textContent = "Saved."; return reloadData(); }, function (e) { m.textContent = errText(e); });
+    });
+  }
+  function must(r) { if (r.error) throw r.error; }
+  wire("#postForm", "#pMsg", function () {
+    var photo = $("#pPhoto").files[0], video = $("#pVideo").files[0];
+    var row = { kind: $("#pKind").value, title: $("#pTitle").value.trim(), body: $("#pBody").value.trim(), place: $("#pPlace").value.trim() || null, when_date: $("#pDate").value || null, link: $("#pLink").value.trim() || null };
+    if (row.link && !httpsOnly(row.link)) throw { message: "The link must start with https://" };
+    return Promise.resolve().then(function () { return photo ? upload(photo, "posts") : null; })
+      .then(function (u) { row.image_url = u; return video ? upload(video, "posts") : null; })
+      .then(function (u) { row.video_url = u; return sb.from("posts").insert(row); }).then(must);
+  });
+  wire("#epForm", "#eMsg", function () {
+    var link = $("#eLink").value.trim(), img = $("#eImage").files[0];
+    if (link && !httpsOnly(link)) throw { message: "The link must start with https://" };
+    var row = { title: $("#eTitle").value.trim(), body: $("#eBody").value.trim(), when_date: $("#eDate").value || null, link: link || null };
+    return Promise.resolve().then(function () { return img ? upload(img, "episodes") : null; })
+      .then(function (u) { row.image_url = u; return sb.from("episodes").insert(row); }).then(must);
+  });
+  wire("#teamForm", "#tMsg", function () {
+    return sb.from("team_items").insert({ kind: $("#tKind").value, title: $("#tTitle").value.trim(), body: $("#tBody").value.trim(), when_date: $("#tDate").value || null, time_text: $("#tTime").value || null, place: $("#tPlace").value.trim() || null }).then(must);
+  });
+
+  /* ---------- start ---------- */
+  route(); renderAll();
+  loadPublic();
+  if (sb) {
+    sb.auth.getSession().then(function (r) { state.session = r.data ? r.data.session : null; refreshUser(); });
+    sb.auth.onAuthStateChange(function (evt, session) {
+      setTimeout(function () { state.session = session; refreshUser(); }, 0);
+    });
+  }
+})();

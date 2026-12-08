@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TunRW Aachen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: white sticky header with the TunRW logo, hash-routed pages, red disc motif taken from the logo.
+   Home, Merch, Sponsors, Team are red/white/black. Nawarni flips to black, dark red and a little yellow.
+   AOK sits in a white band at the bottom of every page. Single committed look, no dark toggle. */
+:root{
+  --red:#D7141A; --red-deep:#A80F14; --ink:#141010; --paper:#FFFFFF; --soft:#F7F2F1; --line:#E8DCDB; --muted:#665A59;
+  --n-bg:#0C0A0A; --n-card:#161111; --n-red:#8A1A1E; --n-yel:#F0C02A; --n-fg:#F4EFEA; --n-mut:#B9AEA8; --n-line:#2B2222;
+  --display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --heavy:'Archivo Black','Arial Black',Impact,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+body[data-page="nawarni"]{background:var(--n-bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:#FFFFFF}
+img,svg{max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.08;letter-spacing:-0.015em}
+h1{font-size:clamp(2.6rem,8vw,5rem);font-weight:700}
+h2{font-size:clamp(1.6rem,3.6vw,2.25rem);font-weight:700}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.label{font-size:.75rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.muted{color:var(--muted)}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.nw :focus-visible{outline-color:var(--n-yel)}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:#FFFFFF;border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:8px}
+.brand{display:flex;align-items:center;flex:0 0 auto}
+.brand img{display:block;height:44px;width:auto}
+.nav{display:flex;gap:2px;overflow-x:auto;order:3;width:100%;min-width:0;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{white-space:nowrap;text-decoration:none;font-weight:600;font-size:.95rem;padding:.45rem .85rem;border-radius:999px}
+.nav a:hover{background:var(--soft)}
+.nav a[aria-current="page"]{background:var(--ink);color:#FFFFFF}
+.actions{display:flex;gap:8px;margin-left:auto}
+@media (min-width:860px){.nav{order:0;width:auto;margin-left:8px}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.65rem 1.15rem;border-radius:999px;font:600 .95rem var(--body);text-decoration:none;border:2px solid transparent;cursor:pointer;line-height:1.2}
+.btn-red{background:var(--red);color:#FFFFFF}
+.btn-red:hover{background:var(--red-deep)}
+.btn-ghost{border-color:var(--ink);background:transparent;color:var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#FFFFFF}
+.btn-yel{background:var(--n-yel);color:#0C0A0A}
+.btn-yel:hover{background:#FFD24A}
+.btn-line{border-color:var(--n-fg);color:var(--n-fg);background:transparent}
+.btn-line:hover{background:var(--n-fg);color:#0C0A0A}
+.btn-sm{padding:.45rem .9rem;font-size:.875rem}
+.link-btn{background:none;border:0;padding:0;font:600 .85rem var(--body);color:var(--red);cursor:pointer;text-decoration:underline}
+.nw .link-btn{color:var(--n-yel)}
+
+/* shared blocks */
+.sec{padding-block:56px}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.sec-head::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--red);flex:0 0 auto}
+.card{background:var(--soft);border-radius:20px;padding:22px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.pill{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.pill-event{background:var(--red);color:#FFFFFF}
+.pill-info{background:var(--ink);color:#FFFFFF}
+.pill-photo{border:1.5px solid var(--ink);color:var(--ink)}
+
+/* hero */
+.hero{padding-block:48px 24px}
+.hero-grid{display:grid;gap:32px;grid-template-columns:1fr;align-items:center}
+@media (min-width:820px){.hero-grid{grid-template-columns:1.15fr .85fr}}
+.hero h1 .rw{color:var(--red)}
+.hero p.lead{font-size:1.15rem;max-width:34ch;margin-top:18px;color:var(--muted)}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.disc{background:var(--red);color:#FFFFFF;border-radius:50%;aspect-ratio:1;width:min(100%,360px);margin-inline:auto;display:flex;align-items:center;justify-content:center;text-align:center}
+.disc-in{padding:0 16%;display:flex;flex-direction:column;gap:8px;align-items:center;min-width:0}
+.disc-in h3{font-size:clamp(1.2rem,3.4vw,1.7rem);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.disc-in p{font-size:.9rem}
+
+/* composer */
+.composer{margin-bottom:20px;border:2px dashed var(--red);border-radius:18px;padding:14px 18px}
+.composer summary{cursor:pointer;font-weight:600}
+.composer form{display:grid;gap:12px;margin-top:14px}
+.composer label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+.composer input,.composer select,.composer textarea{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:#FFFFFF;color:var(--ink);width:100%;min-width:0}
+.composer textarea{min-height:90px;resize:vertical}
+.row2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.form-msg{font-size:.9rem;min-height:1.2em}
+.nw .composer{border-color:var(--n-yel)}
+.nw .composer input,.nw .composer select,.nw .composer textarea{background:var(--n-card);border-color:var(--n-line);color:var(--n-fg)}
+
+/* feed */
+.post{display:flex;flex-direction:column;gap:10px;background:var(--soft);border-radius:20px;overflow:hidden;min-width:0}
+.post img{display:block;width:100%;height:auto}
+.post video{display:block;width:100%;aspect-ratio:16/9;background:#141010}
+.post .pad{padding:4px 20px 20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.post .pad:first-child{padding-top:20px}
+.post h3{overflow-wrap:anywhere}
+.post .meta{font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.post .body{white-space:pre-line;overflow-wrap:anywhere}
+.empty{padding:28px;border-radius:20px;border:2px dashed var(--line);color:var(--muted)}
+
+/* gallery */
+.gal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.gal-btns{display:flex;gap:8px}
+.gallery{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;min-width:0}
+.gallery figure{margin:0;flex:0 0 min(82%,320px);min-width:0;scroll-snap-align:start}
+.gallery img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+.gallery figcaption{font-size:.85rem;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+
+/* about */
+.about-grid{display:grid;gap:28px;grid-template-columns:1fr}
+@media (min-width:820px){.about-grid{grid-template-columns:1fr 1fr}}
+.about-grid p.big{font-size:1.2rem;max-width:40ch}
+.does{display:grid;gap:14px}
+.does div{display:grid;grid-template-columns:14px 1fr;gap:4px 12px}
+.does div::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:.35rem}
+.does div:nth-child(1)::before{background:var(--red)}
+.does b{font-family:var(--display)}
+.does span{grid-column:2;color:var(--muted)}
+
+/* contact */
+.contact-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.kv{display:grid;gap:14px}
+.kv dt{font-size:.75rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.kv a{font-weight:600}
+.phone-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.phone{font:700 1.35rem var(--display);user-select:all;font-variant-numeric:tabular-nums}
+.pin{width:64px;height:64px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#FFFFFF;font:700 1.6rem var(--display)}
+.loc{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+
+/* merch */
+.page-head{padding-block:48px 8px}
+.page-head p{margin-top:12px;max-width:52ch;color:var(--muted)}
+.merch-art{background:radial-gradient(ellipse at 50% 35%,#FFFFFF 0,#F1E9E7 70%,#E6DAD7 100%);border-radius:16px;display:grid;place-items:center;padding:14px}
+.merch-photo{border-radius:16px;overflow:hidden;background:#141010}
+.merch-photo img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 50%}
+.item{display:flex;flex-direction:column;gap:14px;min-width:0}
+.item p{color:var(--muted)}
+.item .btn{align-self:flex-start}
+
+/* sponsors */
+.spons{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.spons-logo{background:#FFFFFF;border-radius:16px;padding:18px 22px;display:grid;place-items:center;margin-bottom:16px}
+.spons-logo svg{width:min(100%,300px);height:auto}
+.slot{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px dashed var(--line);border-radius:20px;padding:22px}
+
+/* team */
+.lock{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:560px}
+.lock .pin{background:var(--ink)}
+
+/* nawarni */
+.nw{background:var(--n-bg);color:var(--n-fg)}
+.nw-hero{position:relative;overflow:hidden;padding-block:56px 40px}
+.nw-hero::after{content:"";position:absolute;right:-90px;top:-70px;width:340px;height:340px;border-radius:50%;background:var(--n-red);opacity:.85;z-index:0}
+.nw-hero .wrap{position:relative;z-index:1}
+.nw-title{font-family:var(--heavy);font-size:clamp(3.2rem,15vw,8.5rem);line-height:.95;letter-spacing:-0.02em;margin:10px 0 0}
+.nw-bar{width:84px;height:8px;background:var(--n-yel);margin:18px 0}
+.nw-hero p.lead{font-size:1.2rem;max-width:36ch;color:var(--n-fg)}
+.nw-hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.nw .sec-head::before{background:var(--n-yel)}
+.aud{background:var(--n-red);color:#FFFFFF;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.aud p{color:#F5E4E2}
+.ep{background:var(--n-card);border:1px solid var(--n-line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ep h3{overflow-wrap:anywhere}
+.ep img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px}
+.ep .meta{font-size:.85rem;color:var(--n-mut);font-variant-numeric:tabular-nums}
+.ep .body{white-space:pre-line;color:var(--n-fg);overflow-wrap:anywhere}
+.ep .btn{align-self:flex-start}
+.nw .empty{border-color:var(--n-line);color:var(--n-mut)}
+.nw .pill-info{background:var(--n-yel);color:#0C0A0A}
+
+/* footer */
+.foot{background:#FFFFFF;border-top:1px solid var(--line);color:var(--ink)}
+.foot .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px;padding-block:28px}
+.foot .by{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.foot svg.aok{height:52px;width:auto;max-width:100%}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
+.foot nav a{text-decoration:none;font-weight:600}
+.foot nav a:hover{color:var(--red)}
+.copy{width:100%;font-size:.8rem;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+[hidden]{display:none!important}
+.badge{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:999px;background:var(--red);color:#fff;font-size:.75rem;text-align:center;margin-left:.25rem}
+.nav a[aria-current="page"] .badge{background:#fff;color:var(--ink)}
+.status{background:var(--soft);border-bottom:1px solid var(--line);font-size:.875rem;padding-block:6px}
+dialog{border:0;border-radius:20px;padding:22px;width:min(92vw,420px);background:var(--paper);color:var(--ink);font-family:var(--body)}
+dialog::backdrop{background:rgba(20,16,16,.55)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.tabs{display:flex;gap:4px}
+.tab{font:600 .95rem var(--body);border:0;background:transparent;padding:.4rem .8rem;border-radius:999px;cursor:pointer;color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.dlg-form{display:grid;gap:12px}
+.dlg-form label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+.dlg-form input{font:400 1rem var(--body);padding:.6rem .75rem;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%;min-width:0}
+.member-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+</style>
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="aok-mark" viewBox="0 0 3228 1000"><path fill="#005E3F" d="M1078,128c-205.44232,0-372,166.57739-372,371.99939C706,705.44196,872.55768,872,1078,872 c205.42285,0,372-166.55804,372-372.00061C1450,294.57739,1283.42285,128,1078,128z M1078.00354,750 c-136.69104,0-247.48425-111.98169-247.48425-250.02484C830.51929,361.93439,941.3125,250,1078.00354,250 c136.67297,0,247.51575,111.93439,247.51575,249.97516C1325.51929,638.01831,1214.67651,750,1078.00354,750z M2928.56372,391.72632c-18.75879,0.00122-35.51636,4.21149-53.09814,14.362 c-47.41479,27.37592-65.85742,81.74585-52.30786,129.83496l-67.84302,39.16907V411.63208 c48.74829-12.0744,86.8689-55.63922,86.8689-110.64563c0-58.03839-38.6543-85.90704-114.10962-161.36237 c-75.74609,75.7475-114.09131,103.17609-114.09131,161.36237c0,52.07385,35.84106,98.21967,86.67236,110.68689v163.39722 l-67.80933-39.1521c13.54126-48.08667-4.90112-102.44818-52.31128-129.82043c-17.58179-10.15051-34.33936-14.362-53.09814-14.362 c-34.87036,0-76.67603,14.53778-143.69604,32.49542c27.7251,103.47131,32.30371,150.40143,82.69385,179.49396 c17.72949,10.23657,37.44727,15.23364,57.05005,15.23364c29.84155,0,59.33667-11.68646,81.22583-33.99988l95.94507,55.39679V720 H2466v55h524v-55h-234.6853v-79.64648l95.97314-55.40765c21.89014,22.3158,51.38647,34.00348,81.22925,34.00348 c19.60156,0,39.32056-4.99707,57.04883-15.23364c50.39111-29.09253,54.96875-76.02264,82.69385-179.49396 C3005.23975,406.2641,2963.43408,391.72388,2928.56372,391.72632z M2574.87695,534.62854 c-10.72388,18.57471-29.96533,29.66351-51.47119,29.66351c-10.47803,0-20.75439-2.73492-29.7168-7.90894 c-20.10229-11.60651-26.53345-27.70569-43.60107-93.80212c34.20459-9.54315,59.45654-16.17804,77.26978-16.17804 c9.7688,0,16.99268,1.97363,25.76489,7.03857C2581.50342,469.82684,2591.26221,506.24762,2574.87695,534.62854z M2728.00439,360.42017c-32.77148,0-59.43335-26.66193-59.43335-59.43372c0-23.21051,10.72876-36.83423,59.42749-84.6554 c48.69995,47.85632,59.43945,61.52856,59.43945,84.6554C2787.43799,333.75824,2760.77637,360.42017,2728.00439,360.42017z M2962.15527,556.37341c-8.96362,5.17523-19.23901,7.91016-29.7168,7.91016c-21.50708,0-40.74854-11.09003-51.47241-29.66473 c-7.68823-13.31458-9.88501-29.61499-6.02759-44.72131c3.94604-15.45062,13.81299-28.40155,27.78198-36.46692 c8.771-5.06372,15.99731-7.03729,25.77563-7.03729c17.80981,0,43.06055,6.63483,77.26025,16.17798 C2988.68872,528.66772,2982.25635,544.76813,2962.15527,556.37341z M2728,1c-275.58105,0-499,223.44653-499,498.9986 C2229,775.58051,2452.41895,999,2728,999c275.55396,0,499-223.41949,499-499.0014C3227,224.44653,3003.55396,1,2728,1z M2728,944 c-244.82275,0-444-199.17834-444-444.0014C2284,255.17694,2483.17725,56,2728,56s444,199.17694,444,443.9986 C3172,744.82166,2972.82275,944,2728,944z M1813.48022,455.89911l302.91675,392.09845h-164.73145h-0.03271L1727.448,551.98871 L1629,661.4436V848h-120V152h120v330.16211L1925.18335,152h160.38916L1813.48022,455.89911z M1,848h145.35236l98.00623-150H532 v150h120V152H457.7832L1,848z M532,589H315.57642L532,257.76044V589z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#home" aria-label="TunRW Aachen home"><img src="assets/logo.png" alt="TunRW" height="44"></a>
+    <nav class="nav" aria-label="Pages">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#nawarni" data-nav="nawarni">Nawarni</a>
+      <a href="#merch" data-nav="merch">Merch</a>
+      <a href="#sponsors" data-nav="sponsors">Sponsors</a>
+      <a href="#team" data-nav="team">Team</a>
+      <a href="#members" data-nav="members" id="navMembers" hidden>Members <span class="badge" id="pendBadge" hidden></span></a>
+    </nav>
+    <div class="actions">
+      <button class="btn btn-ghost btn-sm" type="button" id="loginBtn">Login</button>
+      <button class="btn btn-red btn-sm" type="button" id="signupBtn">Create account</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn" hidden>Log out</button>
+    </div>
+  </div>
+</header>
+<div class="status" id="statusBar" hidden><div class="wrap"><span id="statusTxt"></span></div></div>
+
+<main>
+<!-- HOME -->
+<section data-route="home" id="p-home">
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="label" style="color:var(--red)">Aachen, Germany</p>
+        <h1 style="margin-top:10px"><span>Tun</span><span class="rw">RW</span> Aachen</h1>
+        <p class="lead">Events, news and community for students in Aachen.</p>
+        <div class="cta">
+          <a class="btn btn-red" data-signup target="_blank" rel="noopener noreferrer" href="#home">Join TunRW</a>
+          <a class="btn btn-ghost" href="#updates">See what's new</a>
+        </div>
+      </div>
+      <div class="disc" aria-live="polite"><div class="disc-in" id="teaser">
+        <span class="label">Coming soon</span>
+        <h3>New events and photos are posted here.</h3>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="sec wrap" id="updates">
+    <div class="sec-head"><h2>What's new</h2></div>
+    <details class="composer" id="postComposer" hidden>
+      <summary>Post an update (only you see this)</summary>
+      <form id="postForm">
+        <div class="row2">
+          <label for="pKind">Type
+            <select id="pKind"><option value="event">Event</option><option value="info">Information</option><option value="photo">Photo</option></select>
+          </label>
+          <label for="pDate">Date (for events)<input id="pDate" type="date"></label>
+        </div>
+        <label for="pTitle">Title<input id="pTitle" type="text" maxlength="120" required></label>
+        <label for="pPlace">Place<input id="pPlace" type="text" maxlength="120"></label>
+        <label for="pBody">Text<textarea id="pBody" maxlength="2000"></textarea></label>
+        <label for="pPhoto">Photo<input id="pPhoto" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <label for="pVideo">Video (MP4, up to 50 MB)<input id="pVideo" type="file" accept="video/mp4,video/webm"></label>
+        <label for="pLink">Instagram link (https, optional)<input id="pLink" type="url" placeholder="https://"></label>
+        <div><button class="btn btn-red" type="submit">Post</button></div>
+        <p class="form-msg" id="pMsg" role="status"></p>
+      </form>
+    </details>
+    <div class="grid" id="feed"></div>
+  </div>
+
+  <div class="sec wrap" id="photos" hidden style="padding-top:0">
+    <div class="gal-head">
+      <div class="sec-head" style="margin:0"><h2>Photos</h2></div>
+      <div class="gal-btns">
+        <button class="btn btn-ghost btn-sm" type="button" id="galPrev" aria-label="Previous photos">&larr;</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="galNext" aria-label="Next photos">&rarr;</button>
+      </div>
+    </div>
+    <div class="gallery" id="gallery" tabindex="0" aria-label="Photo gallery"></div>
+  </div>
+
+  <div class="sec wrap" id="about" style="background:var(--soft);max-width:none;padding-left:0;padding-right:0">
+    <div class="wrap about-grid">
+      <div>
+        <div class="sec-head"><h2>Who we are</h2></div>
+        <p class="big">TunRW is a student community in Aachen. We bring people together, share useful information for life and study in Germany, and make the Nawarni podcast.</p>
+      </div>
+      <div class="does">
+        <div><b>Events</b><span>Meetups and gatherings in Aachen, posted on this page.</span></div>
+        <div><b>Information</b><span>News and tips for current and new students.</span></div>
+        <div><b>Nawarni</b><span>Our podcast for students in Aachen and students coming to Germany.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec wrap" id="contact">
+    <div class="sec-head"><h2>Contact and location</h2></div>
+    <div class="contact-grid">
+      <div class="card">
+        <dl class="kv" style="margin:0">
+          <div><dt>Phone and WhatsApp</dt>
+            <dd class="phone-row"><span class="phone" id="phoneTxt">+49 176 24609121</span>
+              <button class="btn btn-ghost btn-sm" type="button" id="copyPhone">Copy</button>
+              <a class="btn btn-red btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121">WhatsApp</a></dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:info.tunrw@gmail.com">info.tunrw@gmail.com</a></dd></div>
+          <div><dt>Instagram</dt><dd><a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/tunrw">@tunrw</a></dd></div>
+          <div><dt>YouTube</dt><dd><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/@TunRW-sb9ro">TunRW on YouTube</a></dd></div>
+        </dl>
+        <p class="form-msg muted" id="copyMsg" role="status" style="margin-top:10px"></p>
+      </div>
+      <div class="card loc">
+        <div class="pin" aria-hidden="true">A</div>
+        <div><h3>Aachen, Germany</h3><p class="muted" style="margin-top:4px">Event places are shown on each event card above.</p></div>
+        <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Aachen">Open in Maps</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NAWARNI -->
+<section data-route="nawarni" id="p-nawarni" hidden class="nw">
+  <div class="nw-hero">
+    <div class="wrap">
+      <p class="label" style="color:var(--n-yel)">A TunRW podcast</p>
+      <h1 class="nw-title">Nawarni</h1>
+      <div class="nw-bar"></div>
+      <p class="lead">The podcast for students in Aachen and students on their way to Germany.</p>
+      <div class="cta">
+        <a class="btn btn-yel" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/@TunRW-sb9ro">Watch on YouTube</a>
+        <a class="btn btn-line" data-signup target="_blank" rel="noopener noreferrer" href="#nawarni">Join TunRW</a>
+      </div>
+    </div>
+  </div>
+  <div class="sec wrap" style="padding-top:24px">
+    <div class="sec-head"><h2>Made for</h2></div>
+    <div class="grid">
+      <div class="aud"><h3>Students in Aachen</h3><p>Stories and answers from people who study and live here.</p></div>
+      <div class="aud"><h3>Students coming to Germany</h3><p>Know what to expect before you arrive.</p></div>
+    </div>
+  </div>
+  <div class="sec wrap" style="padding-top:8px">
+    <div class="sec-head"><h2>Episodes</h2></div>
+    <details class="composer" id="epComposer" hidden>
+      <summary>Add an episode (only you see this)</summary>
+      <form id="epForm">
+        <label for="eTitle">Title<input id="eTitle" type="text" maxlength="120" required></label>
+        <div class="row2">
+          <label for="eDate">Date<input id="eDate" type="date"></label>
+          <label for="eLink">Link (https)<input id="eLink" type="url" placeholder="https://"></label>
+        </div>
+        <label for="eBody">Description<textarea id="eBody" maxlength="2000"></textarea></label>
+        <label for="eImage">Preview picture<input id="eImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <div><button class="btn btn-yel" type="submit">Add episode</button></div>
+        <p class="form-msg" id="eMsg" role="status"></p>
+      </form>
+    </details>
+    <div class="grid" id="episodes"></div>
+  </div>
+</section>
+
+<!-- MERCH -->
+<section data-route="merch" id="p-merch" hidden>
+  <div class="wrap page-head">
+    <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Merch</h1></div>
+    <p>Hats, T-shirts and hoodies with the TunRW logo. Message us to ask about sizes and prices.</p>
+  </div>
+  <div class="sec wrap" style="padding-top:28px">
+    <div class="grid">
+      <div class="card item">
+        <div class="merch-photo"><img src="assets/hat.jpg" alt="TunRW cap" loading="lazy"></div>
+        <h3>Hat</h3><p>TunRW cap.</p>
+        <a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20I%20want%20to%20order%20a%20hat.">Order on WhatsApp</a>
+      </div>
+      <div class="card item">
+        <div class="merch-photo"><img src="assets/tshirt.jpg" alt="TunRW T-shirt" loading="lazy"></div>
+        <h3>T-shirt</h3><p>TunRW tee.</p>
+        <a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20I%20want%20to%20order%20a%20T-shirt.">Order on WhatsApp</a>
+      </div>
+      <div class="card item">
+        <div class="merch-photo"><img src="assets/hoodie.jpg" alt="TunRW hoodie" loading="lazy"></div>
+        <h3>Hoodie</h3><p>TunRW hoodie.</p>
+        <a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20I%20want%20to%20order%20a%20hoodie.">Order on WhatsApp</a>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:20px">Orders: <span style="user-select:all;font-weight:600">+49 176 24609121</span> or Instagram <a href="https://www.instagram.com/tunrw" target="_blank" rel="noopener noreferrer" style="font-weight:600">@tunrw</a>.</p>
+  </div>
+</section>
+
+<!-- SPONSORS -->
+<section data-route="sponsors" id="p-sponsors" hidden>
+  <div class="wrap page-head">
+    <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Sponsors</h1></div>
+    <p>Thank you to everyone who supports TunRW.</p>
+  </div>
+  <div class="sec wrap" style="padding-top:28px">
+    <div class="spons">
+      <div class="card">
+        <div class="spons-logo"><svg viewBox="0 0 3228 1000" role="img" aria-label="AOK"><use href="#aok-mark"/></svg></div>
+        <h3>AOK</h3>
+        <p style="margin-top:8px">AOK is one of Germany's largest statutory health insurers. The name stands for Allgemeine Ortskrankenkasse. It offers health insurance and health programs for people of all ages, including students.</p>
+        <p style="margin-top:12px"><a href="https://www.aok.de" target="_blank" rel="noopener noreferrer" style="font-weight:600">aok.de</a></p>
+      </div>
+      <div class="slot">
+        <h3>Your logo here</h3>
+        <p class="muted">Want to support TunRW? Get in touch and we will add you to this page.</p>
+        <div><a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20we%20would%20like%20to%20sponsor%20you.">Become a sponsor</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section data-route="team" id="p-team" hidden>
+  <div class="wrap page-head">
+    <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Team</h1></div>
+  </div>
+  <div class="sec wrap" style="padding-top:28px">
+    <div id="teamLocked" class="lock card" hidden>
+      <div class="pin" aria-hidden="true">&#9679;</div>
+      <h2>Team members only</h2>
+      <p class="muted" id="teamLockedText"></p>
+      <button class="btn btn-red" type="button" id="teamLoginBtn">Login</button>
+    </div>
+    <div id="teamOpen" hidden>
+      <details class="composer" id="teamComposer" hidden>
+        <summary>Add a meeting or team info (only you see this)</summary>
+        <form id="teamForm">
+          <div class="row2">
+            <label for="tKind">Type
+              <select id="tKind"><option value="meeting">Meeting (schedule)</option><option value="info">Team info</option></select>
+            </label>
+            <label for="tDate">Date (for meetings)<input id="tDate" type="date"></label>
+          </div>
+          <div class="row2">
+            <label for="tTime">Time<input id="tTime" type="time"></label>
+            <label for="tPlace">Place or link<input id="tPlace" type="text" maxlength="160"></label>
+          </div>
+          <label for="tTitle">Title<input id="tTitle" type="text" maxlength="120" required placeholder="General assembly"></label>
+          <label for="tBody">Details<textarea id="tBody" maxlength="3000"></textarea></label>
+          <div><button class="btn btn-red" type="submit">Post</button></div>
+          <p class="form-msg" id="tMsg" role="status"></p>
+        </form>
+      </details>
+      <div class="sec-head"><h2>Meeting schedule</h2></div>
+      <div class="grid" id="teamSched"></div>
+      <div class="sec-head" style="margin-top:40px"><h2>Team info</h2></div>
+      <div class="grid" id="teamInfo"></div>
+    </div>
+  </div>
+</section>
+<!-- MEMBERS -->
+<section data-route="members" id="p-members" hidden>
+  <div class="wrap page-head">
+    <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Members</h1></div>
+    <p>New accounts wait here. Approve each one as Team or Visitor, or reject it.</p>
+    <p class="form-msg" id="memberMsg" role="status"></p>
+  </div>
+  <div class="sec wrap" style="padding-top:28px"><div class="grid" id="memberList"></div></div>
+</section>
+</main>
+
+<dialog id="authDlg" aria-label="Login or create account">
+  <div class="dlg-head">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" id="tabLogin" role="tab" aria-selected="true">Login</button>
+      <button type="button" class="tab" id="tabSignup" role="tab" aria-selected="false">Create account</button>
+    </div>
+    <button class="link-btn" id="dlgClose" type="button">Close</button>
+  </div>
+  <form id="loginForm" class="dlg-form">
+    <label for="lEmail">Email<input id="lEmail" type="email" autocomplete="email" required></label>
+    <label for="lPass">Password<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <button class="btn btn-red" type="submit">Login</button>
+    <p class="form-msg" id="loginMsg" role="status"></p>
+  </form>
+  <form id="signupForm" class="dlg-form" hidden>
+    <label for="sName">Full name<input id="sName" type="text" autocomplete="name" maxlength="80" required></label>
+    <label for="sEmail">Email<input id="sEmail" type="email" autocomplete="email" required></label>
+    <label for="sPhone">Phone number<input id="sPhone" type="tel" autocomplete="tel" maxlength="30" required placeholder="+49 ..."></label>
+    <label for="sPass">Password (8 characters or more)<input id="sPass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="btn btn-red" type="submit">Create account</button>
+    <p class="form-msg" id="signupMsg" role="status"></p>
+    <p class="muted" style="font-size:.85rem">The TunRW admin approves new accounts as Team or Visitor.</p>
+  </form>
+</dialog>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="by">
+      <span class="label muted">Supported by</span>
+      <a href="#sponsors" aria-label="AOK, our sponsor"><svg class="aok" viewBox="0 0 3228 1000" role="img" aria-label="AOK"><use href="#aok-mark"/></svg></a>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#home">Home</a><a href="#nawarni">Nawarni</a><a href="#merch">Merch</a><a href="#sponsors">Sponsors</a><a href="#team">Team</a>
+      <a href="https://www.instagram.com/tunrw" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a href="https://www.youtube.com/@TunRW-sb9ro" target="_blank" rel="noopener noreferrer">YouTube</a>
+    </nav>
+    <p class="copy">TunRW Aachen</p>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
