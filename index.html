@@ -48,7 +48,12 @@ p{margin:0}
 .nav::-webkit-scrollbar{display:none}
 .nav a{white-space:nowrap;text-decoration:none;font-weight:600;font-size:.95rem;padding:.45rem .85rem;border-radius:999px}
 .nav a:hover{background:var(--soft)}
-.nav a[aria-current="page"]{background:var(--ink);color:#FFFFFF}
+.nav a[aria-current="page"],.nav a[aria-current="page"]:hover{color:#FFFFFF;background:transparent}
+.nav{position:relative;padding:16px 14px;margin:-16px -14px}
+.nav a{position:relative;z-index:1}
+.nav-pill{position:absolute;left:0;top:0;width:0;height:0;border-radius:999px;background:linear-gradient(180deg,#2a2424,#141010);box-shadow:0 5px 12px rgba(20,16,16,.26),0 1px 3px rgba(20,16,16,.35),inset 0 1px 0 rgba(255,255,255,.14);z-index:0;pointer-events:none;opacity:0}
+.nav-pill.ready{opacity:1;transition:transform .5s cubic-bezier(.3,1.25,.5,1),width .5s cubic-bezier(.3,1.25,.5,1),height .3s ease}
+.nav a:hover{transform:none}
 .actions{display:flex;gap:8px;margin-left:auto}
 @media (min-width:860px){.nav{order:0;width:auto;margin-left:8px}}
 
