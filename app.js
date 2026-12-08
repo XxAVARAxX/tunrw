@@ -35,12 +35,13 @@
   var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
   var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
   function myTeams() { return (state.profile && state.profile.teams) || []; }
-  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"]];
+  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["members", "Manage members"]];
   function myAccess() { return (state.profile && state.profile.post_access) || []; }
-  function hasAccess(a) { return isAdmin() || myAccess().indexOf(a) > -1; }
+  function hasAccess(a) { return isAdmin() || ((role() === "team" || role() === "visitor") && myAccess().indexOf(a) > -1); }
   function canHome() { return hasAccess("home"); }
   function canEps() { return hasAccess("episodes"); }
   function canTeamPage() { return hasAccess("team"); }
+  function canManage() { return hasAccess("members"); }
   function isTeam() { return role() === "team" || role() === "admin"; }
   function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
   function delBtn(table, id) {
@@ -132,7 +133,7 @@
     var hsh = (location.hash || "#home").slice(1), page = hsh, scrollTo = null;
     if (sections.indexOf(hsh) > -1) { page = "home"; scrollTo = hsh; }
     if (routes.indexOf(page) < 0) page = "home";
-    if (page === "members" && !isAdmin()) page = "home";
+    if (page === "members" && !canManage()) page = "home";
     document.body.dataset.page = page;
     document.querySelectorAll("[data-route]").forEach(function (s) { s.hidden = s.dataset.route !== page; });
     document.querySelectorAll("[data-nav]").forEach(function (a) {
@@ -314,6 +315,7 @@
       if (!mine && m.role !== "admin" && m.role !== "rejected" && m.role !== "pending") {
         acc = h("div", { class: "member-actions" });
         ACCESS.forEach(function (a) {
+          if (a[0] === "members" && !isAdmin()) return;
           var on = (m.post_access || []).indexOf(a[0]) > -1;
           acc.append(h("button", { class: "btn btn-sm " + (on ? "btn-red" : "btn-ghost"), type: "button", "aria-pressed": on ? "true" : "false", text: a[1], onclick: function () {
             var cur = (m.post_access || []).slice(), i = cur.indexOf(a[0]);
@@ -338,7 +340,7 @@
   function renderAuth() {
     var u = state.session ? state.session.user : null;
     $("#loginBtn").hidden = !!u; $("#signupBtn").hidden = !!u; $("#logoutBtn").hidden = !u;
-    $("#navMembers").hidden = !isAdmin();
+    $("#navMembers").hidden = !canManage();
     var bar = $("#statusBar"), txt = $("#statusTxt");
     if (u && state.profile) {
       var who = state.profile.full_name || u.email;
@@ -370,7 +372,7 @@
     });
   }
   function loadMembers() {
-    if (!sb || !isAdmin()) { state.members = []; return Promise.resolve(); }
+    if (!sb || !canManage()) { state.members = []; return Promise.resolve(); }
     return sb.from("profiles").select("*").then(function (r) { state.members = r.data || []; renderAll(); });
   }
   function reloadData() { return Promise.all([loadPublic(), loadTeam()]); }
