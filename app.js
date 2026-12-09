@@ -460,7 +460,7 @@
         canMeetFor(m.team) ? rowActions("team_items", m) : null
       )));
     });
-    if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
+    if (!infos.length) ig.append(h("div", { class: "empty", text: "No team protocols yet." }));
     infos.forEach(function (x) {
       ig.append(teamCard(x, "cursor:pointer", h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill pill-info", text: "Info" }), x.team ? h("span", { class: "pill pill-event", style: "margin-left:6px", text: TEAM_LABEL[x.team] || x.team }) : null),
