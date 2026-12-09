@@ -453,7 +453,7 @@
     });
   }
   function alert_(e) { var m = $("#memberMsg"); if (m) m.textContent = errText(e); }
-  var memLimit = 12, memMore = null;
+  var memLimit = 12, memMore = null, memOpen = {};
   function updMore(total) {
     var g = $("#memberList");
     if (!memMore) { memMore = h("button", { class: "btn btn-ghost", type: "button", style: "margin:22px auto 0;display:none" }); memMore.addEventListener("click", function () { memLimit += 12; renderMembers(); }); g.after(memMore); }
@@ -505,16 +505,23 @@
           } }));
         });
       }
+      var det = null;
+      if (chips || acc || actions.childNodes.length) {
+        det = h("details", { style: "margin-top:10px" }, h("summary", { style: "cursor:pointer;font-weight:700;padding:6px 0", text: "Roles and access" }),
+          chips ? h("p", { class: "meta", text: "Roles (titles only, a person can have several):" }) : null,
+          chips,
+          acc ? h("p", { class: "meta", text: "Allowed to post or edit (red = allowed, off by default):" }) : null,
+          acc,
+          actions);
+        if (memOpen[m.id]) det.open = true;
+        det.addEventListener("toggle", function () { memOpen[m.id] = det.open; });
+      }
       g.append(h("article", { class: "post" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
         h("h3", { text: m.full_name || "No name" }),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
-        chips ? h("p", { class: "meta", text: "Roles (titles only, a person can have several):" }) : null,
-        chips,
-        acc ? h("p", { class: "meta", text: "Allowed to post or edit (red = allowed, off by default):" }) : null,
-        acc,
-        actions
+        det
       )));
     });
   }
