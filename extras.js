@@ -162,7 +162,7 @@
     "Could not delete": "Konnte nicht gelöscht werden", "Instagram link (https)": "Instagram-Link (https)", "Website (https)": "Webseite (https)",
     "Price (optional)": "Preis (optional)", "Edit": "Bearbeiten", "Wide 16:9": "Breit 16:9", "Portrait 4:5": "Hochformat 4:5",
     "Replace photo (optional)": "Foto ersetzen (optional)", "Move photo left / right": "Foto nach links / rechts verschieben", "Move photo up / down": "Foto nach oben / unten verschieben",
-    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "The link must start with https://": "Der Link muss mit https:// beginnen.",
+    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
     "Title is required.": "Titel ist erforderlich.", "Number selected. Copy it.": "Nummer markiert. Bitte kopieren.", "Next event": "Nächstes Event", "Latest event": "Letztes Event",
     "Latest news": "Neueste Nachricht", "View on Instagram": "Auf Instagram ansehen",
     "The site is not connected to Supabase yet. See README.md.": "Die Seite ist noch nicht mit Supabase verbunden. Siehe README.md.",
@@ -339,133 +339,292 @@
       return r.error ? r.error.message : "Error";
     });
   }
-  window.TUNRW_MAKEFORM = function (url) {
+  var TEAM_NAMES = { nawarni: "Nawarni", media: "Media", events: "Events", sponsor: "Sponsors", ga: "GA", hr: "HR", board: "Board" };
+  var G = "https://docs.google.com/forms/d/e/";
+  var PROTOCOLS = [
+    ["nawarni", G + "1FAIpQLSfoqsax6Zsb1FHtk4qGgTA7BJsSXNv-JSv4SZVZ7BZFTDWCUQ/viewform"],
+    ["media", G + "1FAIpQLSc47mSK8ryz-22H31KEZTTrk79AWuF7VNydNN_2UkHfe08qxA/viewform"],
+    ["events", G + "1FAIpQLSffAizPLwR7HUgKSA994Jk122SedW9XDLndNx-STjcmMaQJCQ/viewform"],
+    ["sponsor", G + "1FAIpQLSc9KVt1T7WEtcjxGwgE9xNN-btQ640mNn7lQUpibyssV8S4RQ/viewform"],
+    ["ga", G + "1FAIpQLSdQ8JZZegdSHVTj73BNVHQXTDgrRhQQiOcnmEixMWqTAijyHQ/viewform"],
+    ["hr", G + "1FAIpQLSdiB8QrtSMm8Scl2_ZWAJI8-jQIq0F5yeachNh0RJJdQHDomg/viewform"]
+  ];
+  function tname(k) { return T(TEAM_NAMES[k] || k || ""); }
+
+  function makeForm2(url, team) {
     var sb = sbc();
     if (!sb) return Promise.reject(new Error("Not connected"));
     return sb.functions.invoke("parse-form", { body: { url: url } }).then(function (r) {
       if (r.error) return fnError(r).then(function (m) { throw new Error(T("Could not read the form.") + " " + m); });
       var f = r.data;
       if (!f || !f.questions || !f.questions.length) throw new Error(T("Could not read the form."));
-      return sb.from("forms").insert({ title: f.title, description: f.description || null, questions: f.questions, source_url: url }).select("id").single().then(function (x) {
+      return sb.from("forms").insert({ title: f.title, description: f.description || null, questions: f.questions, source_url: url, team: team || null }).select("id,title").single().then(function (x) {
         if (x.error) throw x.error;
-        return x.data.id;
+        return x.data;
       });
     });
-  };
+  }
+  window.TUNRW_MAKEFORM = function (url, team) { return makeForm2(url, team).then(function (f) { return f.id; }); };
+
+  function importAll(msg) {
+    var sb = sbc(), done = 0, kept = 0, fails = [], chain = Promise.resolve();
+    PROTOCOLS.forEach(function (p) {
+      chain = chain.then(function () {
+        msg.textContent = T("Importing") + " " + tname(p[0]) + "…";
+        return sb.from("forms").select("id,title").eq("source_url", p[1]).limit(1).then(function (ex) {
+          if (ex.data && ex.data.length) return ex.data[0];
+          return makeForm2(p[1], p[0]);
+        }).then(function (f) {
+          return sb.from("team_items").select("id").eq("form_id", f.id).limit(1).then(function (c) {
+            if (c.data && c.data.length) { kept++; return; }
+            return sb.from("team_items").insert({ kind: "info", title: f.title, team: p[0], form_id: f.id }).then(function (r) {
+              if (r.error) throw r.error;
+              done++;
+            });
+          });
+        }).catch(function (e) { fails.push(tname(p[0]) + ": " + ((e && e.message) || e)); });
+      });
+    });
+    return chain.then(function () {
+      msg.textContent = done + " " + T("imported") + ", " + kept + " " + T("already there") + "." + (fails.length ? " " + T("Failed:") + " " + fails.join("; ") : "");
+      if (done) setTimeout(function () { location.reload(); }, 1500);
+    });
+  }
+
   function teamFormField() {
     var f = document.getElementById("teamForm");
     if (!f || document.getElementById("tFormUrl")) return;
     var submitRow = f.querySelector("button[type=submit]");
     submitRow = submitRow && submitRow.parentElement;
     var inp = el("input", { id: "tFormUrl", type: "url", maxlength: "400", placeholder: "https://docs.google.com/forms/d/e/…/viewform" });
-    var hr = el("button", { type: "button", class: "link-btn", text: T("Use HR form") });
-    hr.addEventListener("click", function () { inp.value = "https://docs.google.com/forms/d/e/1FAIpQLSdQ8JZZegdSHVTj73BNVHQXTDgrRhQQiOcnmEixMWqTAijyHQ/viewform"; });
-    var lab = el("label", { for: "tFormUrl", id: "tFormWrap" }, el("span", { text: T("Google Form link (optional, Info only)") }), inp, hr);
-    f.insertBefore(lab, submitRow);
+    var sel = el("select", { id: "tFormTeam" }, el("option", { value: "", text: T("Choose…") }));
+    PROTOCOLS.forEach(function (p) { sel.append(el("option", { value: p[0], text: tname(p[0]) })); });
+    var lab = el("label", { for: "tFormUrl", id: "tFormWrap" }, el("span", { text: T("Google Form link (optional, Info only)") }), inp);
+    var lab2 = el("label", { for: "tFormTeam", id: "tFormTeamWrap" }, el("span", { text: T("Team of this form") }), sel);
+    var msg = el("p", { class: "form-msg", role: "status", style: "margin:0" });
+    var all = el("button", { type: "button", class: "btn", text: T("Import all team protocol forms") });
+    all.addEventListener("click", function () { all.disabled = true; importAll(msg).then(function () { all.disabled = false; }); });
+    var box = el("div", { id: "tFormBox", style: "display:grid;gap:12px" }, lab, lab2, el("div", null, all), msg);
+    f.insertBefore(box, submitRow);
     var kind = document.getElementById("tKind");
-    function sync() { lab.hidden = !(kind && kind.value === "info"); }
+    function sync() { box.hidden = !(kind && kind.value === "info"); }
     if (kind) kind.addEventListener("change", sync);
     sync();
     f.addEventListener("reset", function () { setTimeout(sync, 0); });
   }
 
-  function questionInput(q, idx) {
-    var name = "q" + idx, box = el("div", { class: "q" });
+  /* ----- question inputs ----- */
+  function uniq(a) { var s = {}, o = []; a.forEach(function (x) { if (x && !s[x]) { s[x] = 1; o.push(x); } }); return o; }
+  function gridInput(q, names, init, idx) {
+    var tbl = el("table", { class: "gtab" }), head = el("tr", null, el("th"));
+    (q.options || []).forEach(function (c) { head.append(el("th", { text: c })); });
+    tbl.append(head);
+    var rows = [];
+    names.forEach(function (n, ri) {
+      var tr = el("tr", null, el("td", { text: n })), ins = [];
+      (q.options || []).forEach(function (c) {
+        var inp = el("input", { type: "radio", name: "g" + idx + "_" + ri, value: c, "aria-label": n + " " + c });
+        if (init && init[n] === c) inp.checked = true;
+        ins.push(inp); tr.append(el("td", null, inp));
+      });
+      tbl.append(tr); rows.push({ n: n, ins: ins });
+    });
+    return {
+      node: el("div", { class: "gwrap" }, tbl),
+      get: function () { var o = {}; rows.forEach(function (r) { var c = r.ins.filter(function (i) { return i.checked; })[0]; if (c) o[r.n] = c.value; }); return o; },
+      empty: function () { return rows.some(function (r) { return !r.ins.some(function (i) { return i.checked; }); }); }
+    };
+  }
+  function questionInput(q, idx, ctx) {
+    var box = el("div", { class: "q" }), init = ctx.init;
     box.append(el("strong", { text: q.title + (q.required ? " *" : "") }));
     if (q.help) box.append(el("small", { text: q.help }));
-    var get;
-    if (q.type === "short") { var i1 = el("input", { type: "text", maxlength: "500" }); box.append(i1); get = function () { return i1.value.trim(); }; }
-    else if (q.type === "long") { var t1 = el("textarea", { maxlength: "3000" }); box.append(t1); get = function () { return t1.value.trim(); }; }
-    else if (q.type === "date") { var d1 = el("input", { type: "date" }); box.append(d1); get = function () { return d1.value; }; }
-    else if (q.type === "time") { var tm = el("input", { type: "time" }); box.append(tm); get = function () { return tm.value; }; }
-    else if (q.type === "dropdown") {
-      var sel = el("select", null, el("option", { value: "", text: T("Choose…") }));
-      (q.options || []).forEach(function (o) { sel.append(el("option", { value: o, text: o })); });
-      box.append(sel); get = function () { return sel.value; };
-    } else {
-      var multi = q.type === "checkbox", wrap = el("div", { class: q.type === "scale" ? "scale" : "" }), ins = [];
-      (q.options || []).forEach(function (o) {
-        var inp = el("input", { type: multi ? "checkbox" : "radio", name: name, value: o });
-        ins.push(inp);
-        wrap.append(el("label", { class: "opt" }, inp, el("span", { text: o })));
+    var get, empty;
+    var useRoster = q.roster && ctx.roster && ctx.roster.length;
+    if (q.type === "grid") {
+      var names = useRoster ? uniq(ctx.roster.concat(init && typeof init === "object" ? Object.keys(init) : [])) : (q.rows || []);
+      var g = gridInput(q, names, init && typeof init === "object" ? init : null, idx);
+      box.append(g.node); get = g.get; empty = g.empty;
+    } else if (useRoster || q.type === "checkbox" || q.type === "choice") {
+      var multi = useRoster || q.type === "checkbox";
+      var opts = useRoster ? uniq(ctx.roster.concat(Array.isArray(init) ? init : [])) : (q.options || []);
+      var wrap = el("div", { class: "optlist" }), ins = [];
+      var cur = Array.isArray(init) ? init : (init ? [init] : []);
+      opts.forEach(function (o) {
+        var inp = el("input", { type: multi ? "checkbox" : "radio", name: "q" + idx, value: o });
+        if (cur.indexOf(o) > -1) inp.checked = true;
+        ins.push(inp); wrap.append(el("label", { class: "opt" }, inp, el("span", { text: o })));
       });
       box.append(wrap);
-      get = function () {
-        var v = ins.filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
-        return multi ? v.join(", ") : (v[0] || "");
-      };
+      get = function () { var v = ins.filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); return multi ? v : (v[0] || ""); };
+      empty = function () { var v = get(); return multi ? !v.length : !v; };
+    } else if (q.type === "dropdown") {
+      var sel = el("select", null, el("option", { value: "", text: T("Choose…") }));
+      (q.options || []).forEach(function (o) { sel.append(el("option", { value: o, text: o })); });
+      if (init) sel.value = init;
+      box.append(sel); get = function () { return sel.value; }; empty = function () { return !sel.value; };
+    } else {
+      var kind = q.type === "long" ? "textarea" : "input";
+      var f = kind === "textarea" ? el("textarea", { maxlength: "4000" }) : el("input", { type: q.type === "date" ? "date" : (q.type === "time" ? "time" : "text"), maxlength: "500" });
+      if (init) f.value = init;
+      box.append(f); get = function () { return f.value.trim(); }; empty = function () { return !f.value.trim(); };
     }
-    return { box: box, get: get, q: q };
+    return { box: box, get: get, empty: empty, q: q };
   }
 
+  /* ----- printing ----- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function answerHtml(a) {
+    var v = a.a;
+    if (Array.isArray(v)) return v.length ? "<ul>" + v.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "<p>-</p>";
+    if (v && typeof v === "object") {
+      var keys = Object.keys(v);
+      if (!keys.length) return "<p>-</p>";
+      return "<table>" + keys.map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + esc(v[k]) + "</td></tr>"; }).join("") + "</table>";
+    }
+    return "<p>" + (v ? esc(v).replace(/\n/g, "<br>") : "-") + "</p>";
+  }
+  function protocolHtml(form, r) {
+    var css = "body{font-family:Arial,Helvetica,sans-serif;color:#141010;margin:0;padding:24px}.card{border:1px solid #ddd;border-top:10px solid #D7141A;border-radius:8px;padding:22px 26px;margin-bottom:14px}" +
+      "h1{margin:0 0 6px;font-size:26px}.sub{color:#555;font-size:13px}.q{border:1px solid #ddd;border-radius:8px;padding:14px 20px;margin-bottom:10px;page-break-inside:avoid}.q h2{font-size:15px;margin:0 0 8px}" +
+      ".q p{margin:0;font-size:14px}.q ul{margin:0;padding-left:20px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:13px}td{border:1px solid #ddd;padding:5px 8px}.foot{color:#777;font-size:11px;margin-top:16px}@page{size:A4;margin:14mm}";
+    var h = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + esc(form.title) + "</title><style>" + css + "</style></head><body>";
+    h += "<div class=\"card\"><h1>" + esc(form.title) + "</h1><div class=\"sub\">TunRW Aachen · " + esc(tname(form.team)) + (form.description ? " · " + esc(form.description) : "") + "</div></div>";
+    (r.answers || []).forEach(function (a) { h += "<div class=\"q\"><h2>" + esc(a.q) + "</h2>" + answerHtml(a) + "</div>"; });
+    h += "<div class=\"foot\">" + esc(new Date(r.created_at).toLocaleDateString(LANG === "de" ? "de-DE" : "en-GB")) + "</div></body></html>";
+    return h;
+  }
+  function printHtml(html) {
+    var f = el("iframe", { style: "position:fixed;width:0;height:0;border:0;right:0;bottom:0", title: "print" });
+    document.body.append(f);
+    var d = f.contentWindow.document; d.open(); d.write(html); d.close();
+    setTimeout(function () {
+      try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { /* ignore */ }
+      setTimeout(function () { f.remove(); }, 4000);
+    }, 400);
+  }
+
+  /* ----- the protocol form in the popup ----- */
+  function showValue(v) {
+    if (Array.isArray(v)) return v.join(", ") || "-";
+    if (v && typeof v === "object") {
+      return Object.keys(v).map(function (k) { return k + ": " + v[k]; }).join("\n") || "-";
+    }
+    return v || "-";
+  }
   window.TUNRW_FORM = function (x) {
     var sb = sbc();
     if (!x || !x.form_id || !sb) return null;
     var host = el("div", { class: "qform", "data-lenis-prevent": "" }, el("p", { class: "md-p", text: T("Reading the form…") }));
-    Promise.all([
-      sb.from("forms").select("*").eq("id", x.form_id).single(),
-      sb.auth.getSession(),
-      sb.rpc("has_access", { a: "team" })
-    ]).then(function (res) {
-      var fr = res[0], uid = res[1] && res[1].data && res[1].data.session ? res[1].data.session.user.id : null, poster = !!(res[2] && res[2].data);
-      if (fr.error || !fr.data) { host.replaceChildren(el("p", { class: "md-p", text: T("Could not load the form.") })); return; }
-      var form = fr.data;
-      return sb.from("form_responses").select("id,user_id,answers,created_at").eq("form_id", form.id).order("created_at", { ascending: false }).limit(300).then(function (rr) {
-        var mine = (rr.data || []).filter(function (r) { return r.user_id === uid; });
-        host.replaceChildren(el("h3", { class: "md-h", style: "margin-top:0", text: form.title || T("Form") }));
-        if (form.description) host.append(el("div", { class: "md" }, md(form.description)));
-        var area = el("div", { style: "display:grid;gap:14px" });
-        host.append(area);
-        function showForm() {
-          area.replaceChildren();
-          var fields = (form.questions || []).map(questionInput);
-          fields.forEach(function (f) { area.append(f.box); });
-          var msg = el("p", { class: "form-msg", role: "status", style: "margin:0" });
-          var btn = el("button", { class: "btn btn-red", type: "button", text: T("Send answers") });
-          btn.addEventListener("click", function () {
-            var answers = [];
-            for (var i = 0; i < fields.length; i++) {
-              var v = fields[i].get();
-              if (fields[i].q.required && !v) { msg.textContent = T("Please answer: ") + fields[i].q.title; return; }
-              answers.push({ q: fields[i].q.title, a: v });
-            }
-            btn.disabled = true; msg.textContent = T("Saving…");
-            sb.from("form_responses").insert({ form_id: form.id, answers: answers }).then(function (r) {
-              if (r.error) { msg.textContent = r.error.message; btn.disabled = false; return; }
-              area.replaceChildren(el("p", { class: "md-p", text: T("Thank you, your answers were sent.") }));
-            });
-          });
-          area.append(btn, msg);
-        }
-        if (mine.length) {
-          var again = el("button", { class: "link-btn", type: "button", text: T("Answer again") });
-          again.addEventListener("click", showForm);
-          area.append(el("p", { class: "md-p", text: T("You already answered this form.") }), again);
-        } else showForm();
-        if (poster) {
-          var list = rr.data || [];
-          var ids = list.map(function (r) { return r.user_id; }).filter(Boolean);
-          var box = el("div", { style: "display:grid;gap:8px;margin-top:6px" }, el("h4", { class: "md-h", text: T("Responses") + " (" + list.length + ")" }));
-          host.append(box);
-          var namesP = ids.length ? sb.from("profiles").select("id,full_name").in("id", ids) : Promise.resolve({ data: [] });
-          namesP.then(function (np) {
-            var names = {}; ((np && np.data) || []).forEach(function (p) { names[p.id] = p.full_name; });
-            if (!list.length) box.append(el("p", { class: "md-p", text: T("No responses yet.") }));
-            list.forEach(function (r) {
-              var det = el("details", { class: "resp" }, el("summary", { text: (names[r.user_id] || T("Member")) + " · " + new Date(r.created_at).toLocaleDateString(LANG === "de" ? "de-DE" : "en-GB") }));
-              (r.answers || []).forEach(function (a) { det.append(el("p", null, el("strong", { text: a.q + ": " }), a.a || "-")); });
-              box.append(det);
-            });
-          });
-        }
+    var form = null, roster = [], canWrite = false, list = [], names = {};
+    function loadList() {
+      return sb.from("form_responses").select("id,user_id,answers,created_at").eq("form_id", form.id).order("created_at", { ascending: false }).limit(200).then(function (rr) {
+        list = rr.data || [];
+        var ids = uniq(list.map(function (r) { return r.user_id; }));
+        return ids.length ? sb.from("profiles").select("id,full_name").in("id", ids).then(function (np) { ((np && np.data) || []).forEach(function (p) { names[p.id] = p.full_name; }); }, function () {}) : null;
       });
-    }).catch(function () { host.replaceChildren(el("p", { class: "md-p", text: T("Could not load the form.") })); });
+    }
+    function head() {
+      var k = el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, el("h3", { class: "md-h", style: "margin:0", text: form.title || T("Form") }));
+      if (form.team) k.append(el("span", { class: "pill pill-event", text: tname(form.team) }));
+      host.append(k);
+      if (form.description) host.append(el("div", { class: "md" }, md(form.description)));
+    }
+    function summary(r) {
+      var d = "", p = "";
+      (r.answers || []).forEach(function (a) { if (/^date/i.test(a.q) && !d) d = a.a; if (/^place/i.test(a.q) && !p) p = a.a; });
+      var dd = d ? new Date(d + "T00:00:00") : null;
+      var ds = dd && !isNaN(dd) ? dd.toLocaleDateString(LANG === "de" ? "de-DE" : "en-GB") : new Date(r.created_at).toLocaleDateString(LANG === "de" ? "de-DE" : "en-GB");
+      return ds + (p ? " · " + p : "") + (names[r.user_id] ? " · " + names[r.user_id] : "");
+    }
+    function showList() {
+      host.replaceChildren(); head();
+      var bar = el("div", { class: "fz-row" });
+      if (canWrite) {
+        var nb = el("button", { class: "btn btn-red", type: "button", text: T("New protocol") });
+        nb.addEventListener("click", function () { showEdit(null); });
+        bar.append(nb);
+      } else bar.append(el("span", { class: "muted", text: T("View only") }));
+      host.append(bar);
+      if (!list.length) host.append(el("p", { class: "md-p", text: T("No protocols yet.") }));
+      list.forEach(function (r) {
+        var det = el("details", { class: "resp" }, el("summary", { text: summary(r) }));
+        (r.answers || []).forEach(function (a) { det.append(el("p", { style: "white-space:pre-line" }, el("strong", { text: a.q + ": " }), showValue(a.a))); });
+        var act = el("div", { class: "fz-row", style: "margin-top:10px" });
+        var pr = el("button", { class: "link-btn", type: "button", text: T("Print / PDF") });
+        pr.addEventListener("click", function () { printHtml(protocolHtml(form, r)); });
+        act.append(pr);
+        if (canWrite) {
+          var ed = el("button", { class: "link-btn", type: "button", text: T("Edit") });
+          ed.addEventListener("click", function () { showEdit(r); });
+          var dl = el("button", { class: "link-btn", type: "button", text: T("Delete") }), armed = false;
+          dl.addEventListener("click", function () {
+            if (!armed) { armed = true; dl.textContent = T("Tap again to delete"); setTimeout(function () { armed = false; dl.textContent = T("Delete"); }, 4000); return; }
+            sb.from("form_responses").delete().eq("id", r.id).then(function (res) { if (res.error) { dl.textContent = res.error.message; return; } loadList().then(showList); });
+          });
+          act.append(ed, dl);
+        }
+        det.append(act); host.append(det);
+      });
+    }
+    function showEdit(r) {
+      host.replaceChildren(); head();
+      var byQ = {}; if (r) (r.answers || []).forEach(function (a) { byQ[a.q] = a.a; });
+      var fields = (form.questions || []).map(function (q, i) { return questionInput(q, i, { roster: roster, init: r ? byQ[q.title] : null }); });
+      var area = el("div", { style: "display:grid;gap:14px;margin-top:12px" });
+      fields.forEach(function (f) { area.append(f.box); });
+      var msg = el("p", { class: "form-msg", role: "status", style: "margin:0" });
+      var save = el("button", { class: "btn btn-red", type: "button", text: T("Save protocol") });
+      var back = el("button", { class: "link-btn", type: "button", text: T("Cancel") });
+      back.addEventListener("click", showList);
+      save.addEventListener("click", function () {
+        var answers = [];
+        for (var i = 0; i < fields.length; i++) {
+          if (fields[i].q.required && fields[i].empty()) { msg.textContent = T("Please answer: ") + fields[i].q.title; return; }
+          answers.push({ q: fields[i].q.title, a: fields[i].get() });
+        }
+        save.disabled = true; msg.textContent = T("Saving…");
+        var op = r ? sb.from("form_responses").update({ answers: answers }).eq("id", r.id) : sb.from("form_responses").insert({ form_id: form.id, answers: answers });
+        op.then(function (res) {
+          if (res.error) { msg.textContent = res.error.message; save.disabled = false; return; }
+          loadList().then(showList);
+        });
+      });
+      host.append(area, el("div", { class: "fz-row" }, save, back), msg);
+    }
+    Promise.resolve(sb.from("forms").select("*").eq("id", x.form_id).single()).then(function (fr) {
+      if (fr.error || !fr.data) throw new Error("form");
+      form = fr.data;
+      var t = form.team || x.team || null;
+      return Promise.all([
+        t ? sb.rpc("team_roster", { t: t }) : Promise.resolve({ data: [] }),
+        sb.rpc("can_write_form", { t: form.team || null })
+      ]);
+    }).then(function (res) {
+      roster = ((res[0] && res[0].data) || []).map(function (p) { return p.full_name; });
+      canWrite = !!(res[1] && res[1].data);
+      return loadList();
+    }).then(showList).catch(function () { host.replaceChildren(el("p", { class: "md-p", text: T("Could not load the form.") })); });
     return host;
   };
 
+  /* ---------- extra styles ---------- */
+  function css2() {
+    var s = el("style", { text:
+      ".gwrap{overflow-x:auto;max-width:100%}.gtab{border-collapse:collapse;width:100%;font-size:.9rem}.gtab th,.gtab td{border-bottom:1px solid var(--line,#e8dcdb);padding:6px 8px;text-align:center}.gtab th:first-child,.gtab td:first-child{text-align:left;min-width:150px;white-space:nowrap}" +
+      ".gtab input{width:auto}.optlist{display:grid;gap:4px;max-height:260px;overflow:auto}" +
+      "#sponsGrid .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
+      "#sponsGrid .slot a.btn{font-size:1.2rem;padding:16px 36px}" +
+      ".contact-box{width:100%;justify-items:center;text-align:center;gap:14px;margin-top:22px;padding-top:22px}" +
+      ".contact-box h4{font-size:1rem}.contact-box .cb-row{justify-content:center;flex-direction:column;align-items:center;gap:2px}" +
+      ".contact-box .cb-k{min-width:0;font-size:1rem}.contact-box a{font-size:1.45rem}"
+    });
+    document.head.append(s);
+  }
+
   /* ---------- start ---------- */
   function init() {
-    css();
+    css(); css2();
     langButton();
     contactBlock();
     teamFormField();
