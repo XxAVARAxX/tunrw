@@ -162,7 +162,7 @@
     "Could not delete": "Konnte nicht gelöscht werden", "Instagram link (https)": "Instagram-Link (https)", "Website (https)": "Webseite (https)",
     "Price (optional)": "Preis (optional)", "Edit": "Bearbeiten", "Wide 16:9": "Breit 16:9", "Portrait 4:5": "Hochformat 4:5",
     "Replace photo (optional)": "Foto ersetzen (optional)", "Move photo left / right": "Foto nach links / rechts verschieben", "Move photo up / down": "Foto nach oben / unten verschieben",
-    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
+    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "You can't access this form.": "Du hast keinen Zugriff auf dieses Formular.", "Team leader": "Teamleiter", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
     "Title is required.": "Titel ist erforderlich.", "Number selected. Copy it.": "Nummer markiert. Bitte kopieren.", "Next event": "Nächstes Event", "Latest event": "Letztes Event",
     "Latest news": "Neueste Nachricht", "View on Instagram": "Auf Instagram ansehen",
     "The site is not connected to Supabase yet. See README.md.": "Die Seite ist noch nicht mit Supabase verbunden. Siehe README.md.",
@@ -530,7 +530,7 @@
     var sb = sbc();
     if (!x || !x.form_id || !sb) return null;
     var host = el("div", { class: "qform", "data-lenis-prevent": "" }, el("p", { class: "md-p", text: T("Reading the form…") }));
-    var form = null, roster = [], canWrite = false, list = [], names = {};
+    var form = null, roster = [], canWrite = false, canRead = true, list = [], names = {};
     function loadList() {
       return sb.from("form_responses").select("id,user_id,answers,created_at").eq("form_id", form.id).order("created_at", { ascending: false }).limit(200).then(function (rr) {
         list = rr.data || [];
@@ -553,6 +553,7 @@
     }
     function showList() {
       host.replaceChildren(); head();
+      if (!canRead) { host.append(el("p", { class: "md-p", text: T("You can't access this form.") })); return; }
       var bar = el("div", { class: "fz-row" });
       if (canWrite) {
         var nb = el("button", { class: "btn btn-red", type: "button", text: T("New protocol") });
@@ -612,12 +613,14 @@
       var t = form.team || x.team || null;
       return Promise.all([
         t ? sb.rpc("team_roster", { t: t }) : Promise.resolve({ data: [] }),
-        sb.rpc("can_write_form", { t: form.team || null })
+        sb.rpc("can_write_form", { t: form.team || null }),
+        form.team && form.team !== "ga" ? sb.rpc("in_team", { t: form.team }) : Promise.resolve({ data: true })
       ]);
     }).then(function (res) {
       roster = ((res[0] && res[0].data) || []).map(function (p) { return p.full_name; });
       canWrite = !!(res[1] && res[1].data);
-      return loadList();
+      canRead = !!(res[2] && res[2].data);
+      return canRead ? loadList() : null;
     }).then(showList).catch(function () { host.replaceChildren(el("p", { class: "md-p", text: T("Could not load the form.") })); });
     return host;
   };
