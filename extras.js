@@ -454,14 +454,14 @@
     box.append(el("strong", { text: q.title + (q.required ? " *" : "") }));
     if (q.help) box.append(el("small", { text: q.help }));
     var get, empty;
-    var useRoster = q.roster && ctx.roster && ctx.roster.length;
+    var useRoster = !!q.roster || /present members|anwesend/i.test(q.title || "");
     if (q.type === "grid") {
-      var names = useRoster ? uniq(ctx.roster.concat(init && typeof init === "object" ? Object.keys(init) : [])) : (q.rows || []);
+      var names = useRoster ? uniq((ctx.roster || []).concat(init && typeof init === "object" ? Object.keys(init) : [])) : (q.rows || []);
       var g = gridInput(q, names, init && typeof init === "object" ? init : null, idx);
       box.append(g.node); get = g.get; empty = g.empty;
     } else if (useRoster || q.type === "checkbox" || q.type === "choice") {
       var multi = useRoster || q.type === "checkbox";
-      var opts = useRoster ? uniq(ctx.roster.concat(Array.isArray(init) ? init : [])) : (q.options || []);
+      var opts = useRoster ? uniq((ctx.roster || []).concat(Array.isArray(init) ? init : [])) : (q.options || []);
       var wrap = el("div", { class: "optlist" }), ins = [];
       var cur = Array.isArray(init) ? init : (init ? [init] : []);
       opts.forEach(function (o) {
