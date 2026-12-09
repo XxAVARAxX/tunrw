@@ -534,12 +534,40 @@
   });
 
   /* ---------- admin forms ---------- */
-  function upload(file, folder) {
-    var ext = ((file.name.split(".").pop() || "bin") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-    var path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-    return sb.storage.from("media").upload(path, file, { contentType: file.type || undefined, upsert: false }).then(function (r) {
-      if (r.error) throw r.error;
-      return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+  /* big photos are resized in the browser (sharp, max 2400 px) so they stay light and clean */
+  function prepImage(file) {
+    var big = file.size > 1500000;
+    if (!file.type || file.type.indexOf("image/") !== 0 || /gif|svg/.test(file.type) || !window.createImageBitmap) return Promise.resolve(file);
+    return createImageBitmap(file).then(function (bmp) {
+      var MAX = 2400, sc = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      if (sc === 1 && !big) return file;
+      var w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
+      var cur = bmp, cw = bmp.width, ch = bmp.height;
+      /* step-down halving gives a smooth, grain-free downscale */
+      while (cw / 2 > w) {
+        var nw = Math.round(cw / 2), nh = Math.round(ch / 2), c = document.createElement("canvas");
+        c.width = nw; c.height = nh; var x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(cur, 0, 0, nw, nh);
+        cur = c; cw = nw; ch = nh;
+      }
+      var out = document.createElement("canvas"); out.width = w; out.height = h;
+      var ctx = out.getContext("2d"); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(cur, 0, 0, w, h);
+      var png = file.type === "image/png";
+      return new Promise(function (res) {
+        out.toBlob(function (b) {
+          if (!b || b.size >= file.size) return res(file);
+          res(new File([b], file.name.replace(/\.[^.]+$/, "") + (png ? ".png" : ".jpg"), { type: png ? "image/png" : "image/jpeg" }));
+        }, png ? "image/png" : "image/jpeg", 0.92);
+      });
+    }).catch(function () { return file; });
+  }
+  function upload(file0, folder) {
+    return prepImage(file0).then(function (file) {
+      var ext = ((file.name.split(".").pop() || "bin") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+      var path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+      return sb.storage.from("media").upload(path, file, { contentType: file.type || undefined, upsert: false }).then(function (r) {
+        if (r.error) throw r.error;
+        return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+      });
     });
   }
   function wire(formId, msgId, fn) {
