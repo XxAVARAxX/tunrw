@@ -743,32 +743,19 @@
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   }
 
-  /* ---------- tell the team about a new meeting on WhatsApp ---------- */
-  function waNumber(p) {
-    var s = String(p || "").trim(), plus = s.charAt(0) === "+", d = s.replace(/\D/g, "");
-    if (!d) return "";
-    if (!plus) { if (d.indexOf("00") === 0) d = d.slice(2); else if (d.charAt(0) === "0") d = "49" + d.slice(1); }
-    return d;
-  }
+  /* ---------- text (SMS) every team member about a new meeting ---------- */
   function notifyTeam(row) {
-    var msgTxt = "TunRW team meeting: " + row.title + [fmtDate(row.when_date), row.time_text, row.place].filter(Boolean).map(function (s, i) { return (i ? " \u00b7 " : "\n") + s; }).join("") + "\nDetails: log in to the Team page on the TunRW site.";
     var old = document.getElementById("notifyDlg"); if (old) old.remove();
-    var d = h("dialog", { id: "notifyDlg", "data-lenis-prevent": "", "aria-label": "Notify the team", style: "width:min(560px,94vw);max-height:90vh" });
-    var list = h("div", { style: "display:grid;gap:10px" }, h("p", { class: "muted", text: "Loading team\u2026" }));
-    d.append(h("div", { class: "dlg-head" }, h("strong", { text: "Meeting posted. Tell the team" }), h("button", { class: "link-btn", type: "button", text: "Done", onclick: function () { d.close(); d.remove(); } })),
-      h("div", { class: "dlg-form" }, h("p", { class: "muted", style: "margin:0", text: "Tap Send next to each person. WhatsApp opens with the message ready." }), list));
+    var d = h("dialog", { id: "notifyDlg", "aria-label": "Notifying the team", style: "width:min(520px,94vw)" });
+    var st = h("p", { style: "margin:0;overflow-wrap:anywhere", text: "Sending texts to the team\u2026" });
+    d.append(h("div", { class: "dlg-head" }, h("strong", { text: "Meeting posted" }), h("button", { class: "link-btn", type: "button", text: "Close", onclick: function () { d.close(); d.remove(); } })), h("div", { class: "dlg-form" }, st));
     document.body.append(d);
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
-    sb.from("profiles").select("full_name,phone,role").in("role", ["team", "admin"]).then(function (r) {
-      list.replaceChildren();
-      var people = (r.data || []).filter(function (p) { return waNumber(p.phone); });
-      if (r.error || !people.length) { list.append(h("p", { class: "muted", text: "No team phone numbers found." })); return; }
-      people.forEach(function (p) {
-        list.append(h("div", { class: "member-actions", style: "justify-content:space-between;align-items:center" },
-          h("span", { text: (p.full_name || "No name") + " \u00b7 " + p.phone, style: "overflow-wrap:anywhere" }),
-          h("a", { class: "btn btn-red btn-sm", target: "_blank", rel: "noopener noreferrer", href: "https://wa.me/" + waNumber(p.phone) + "?text=" + encodeURIComponent(msgTxt), text: "Send" })));
-      });
-    });
+    sb.functions.invoke("notify-team", { body: { title: row.title, when_date: row.when_date ? fmtDate(row.when_date) : null, time_text: row.time_text, place: row.place } }).then(function (r) {
+      if (r.error || !r.data) { st.textContent = "The meeting is posted, but the texts could not be sent."; return; }
+      var f = r.data.failed || [];
+      st.textContent = "Texts sent to " + (r.data.sent || 0) + " team member(s)." + (f.length ? " Failed: " + f.join("; ") : "");
+    }).catch(function () { st.textContent = "The meeting is posted, but the texts could not be sent."; });
   }
   /* ---------- email confirmed page ---------- */
   var CONFIRMED = /[?&]confirmed=1/.test(location.search), LINK_ERR = /error_description=([^&]*)/.exec(location.hash);
