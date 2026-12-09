@@ -466,7 +466,7 @@
         h("div", null, h("span", { class: "pill pill-info", text: "Info" }), x.team ? h("span", { class: "pill pill-event", style: "margin-left:6px", text: TEAM_LABEL[x.team] || x.team }) : null),
         h("h3", { text: x.title || "" }),
         x.body ? h("p", { class: "body", style: CLAMP, text: window.TUNRW_MDTEXT ? window.TUNRW_MDTEXT(x.body) : x.body }) : null,
-        canTeamPage() ? rowActions("team_items", x) : null
+        (role() === "admin" || (role() === "team" && myTeams().indexOf("hr") > -1)) ? rowActions("team_items", x) : null
       )));
     });
   }
