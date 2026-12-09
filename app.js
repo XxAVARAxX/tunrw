@@ -646,12 +646,57 @@
     return sb.from("team_items").insert({ kind: $("#tKind").value, title: $("#tTitle").value.trim(), body: $("#tBody").value.trim(), when_date: $("#tDate").value || null, time_text: $("#tTime").value || null, place: $("#tPlace").value.trim() || null }).then(must);
   });
 
+  /* ---------- show password, forgot password ---------- */
+  function addEye(id) {
+    var inp = $(id); if (!inp) return;
+    var b = h("button", { type: "button", class: "link-btn", text: "Show password", "aria-pressed": "false" });
+    b.addEventListener("click", function () {
+      var show = inp.type === "password"; inp.type = show ? "text" : "password";
+      b.textContent = show ? "Hide password" : "Show password"; b.setAttribute("aria-pressed", show ? "true" : "false");
+    });
+    inp.parentNode.after(h("div", { style: "margin:-6px 0 8px" }, b));
+  }
+  addEye("#lPass"); addEye("#sPass");
+  (function () {
+    var lf = $("#loginForm"); if (!lf) return;
+    var fb = h("button", { type: "button", class: "link-btn", text: "Forgot password?" });
+    fb.addEventListener("click", function () {
+      var m = $("#loginMsg"), em = $("#lEmail").value.trim();
+      if (!sb) { m.textContent = "The site is not connected to Supabase yet."; return; }
+      if (!em) { m.textContent = "Type your email above first."; return; }
+      m.textContent = "Sending…";
+      sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }).then(function (r) {
+        m.textContent = r.error ? r.error.message : "If this email has an account, a reset link is on its way. Check your inbox.";
+      });
+    });
+    lf.insertBefore(h("div", null, fb), $("#loginMsg"));
+  })();
+  function openRecovery() {
+    var old = document.getElementById("recDlg"); if (old) old.remove();
+    var d = h("dialog", { id: "recDlg", "aria-label": "New password" });
+    var inp = h("input", { type: "password", autocomplete: "new-password", minlength: "8", required: true });
+    var msg = h("p", { class: "form-msg", role: "status" });
+    var eye = h("button", { type: "button", class: "link-btn", text: "Show password", onclick: function () { var s = inp.type === "password"; inp.type = s ? "text" : "password"; eye.textContent = s ? "Hide password" : "Show password"; } });
+    var save = h("button", { class: "btn btn-red", type: "submit", text: "Save new password" });
+    var f = h("form", { class: "dlg-form" }, h("strong", { text: "Choose a new password" }), h("label", null, "New password (8 characters or more)", inp), eye, save, msg);
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault(); msg.textContent = "Saving…";
+      sb.auth.updateUser({ password: inp.value }).then(function (r) {
+        if (r.error) { msg.textContent = r.error.message; return; }
+        msg.textContent = "Password changed."; setTimeout(function () { d.close(); d.remove(); }, 1200);
+      });
+    });
+    d.append(f); document.body.append(d);
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+  }
+
   /* ---------- start ---------- */
   route(); renderAll();
   loadPublic();
   if (sb) {
     sb.auth.getSession().then(function (r) { state.session = r.data ? r.data.session : null; refreshUser(); });
     sb.auth.onAuthStateChange(function (evt, session) {
+      if (evt === "PASSWORD_RECOVERY") setTimeout(openRecovery, 300);
       setTimeout(function () { state.session = session; refreshUser(); }, 0);
     });
   }
