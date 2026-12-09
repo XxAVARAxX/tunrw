@@ -154,7 +154,7 @@
   }
 
   /* ---------- router ---------- */
-  var routes = ["home", "nawarni", "merch", "sponsors", "team", "inventory", "members"], sections = ["updates", "about", "contact"];
+  var routes = ["home", "nawarni", "events", "merch", "sponsors", "team", "inventory", "members"], sections = ["updates", "about", "contact"];
   function route() {
     var hsh = (location.hash || "#home").slice(1), page = hsh, scrollTo = null;
     if (sections.indexOf(hsh) > -1) { page = "home"; scrollTo = hsh; }
@@ -611,7 +611,7 @@
     } else bar.hidden = true;
     [["#sponsorComposer", canSponsors()], ["#merchComposer", canMerch()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage() || meetRoles().length > 0]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
-  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); if (window.TUNRW_INV) window.TUNRW_INV(state); }
+  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); if (window.TUNRW_INV) window.TUNRW_INV(state); if (window.TUNRW_EVT) window.TUNRW_EVT(state); }
 
   /* ---------- data ---------- */
   function loadPublic() {
