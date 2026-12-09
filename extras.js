@@ -162,7 +162,7 @@
     "Could not delete": "Konnte nicht gelöscht werden", "Instagram link (https)": "Instagram-Link (https)", "Website (https)": "Webseite (https)",
     "Price (optional)": "Preis (optional)", "Edit": "Bearbeiten", "Wide 16:9": "Breit 16:9", "Portrait 4:5": "Hochformat 4:5",
     "Replace photo (optional)": "Foto ersetzen (optional)", "Move photo left / right": "Foto nach links / rechts verschieben", "Move photo up / down": "Foto nach oben / unten verschieben",
-    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "You can't access this form.": "Du hast keinen Zugriff auf dieses Formular.", "Team leader": "Teamleiter", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
+    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "Inventory": "Inventar", "Add an item (team members only)": "Gegenstand hinzufügen (nur Teammitglieder)", "Item name": "Name des Gegenstands", "Details (optional)": "Details (optional)", "Photo": "Foto", "Post item": "Gegenstand posten", "No items yet.": "Noch keine Gegenstände.", "Please add a name.": "Bitte einen Namen angeben.", "Photo must be an image under 10 MB.": "Das Foto muss ein Bild unter 10 MB sein.", "Posted.": "Gepostet.", "Inventory is for team members only.": "Das Inventar ist nur für Teammitglieder.", "RWTH Association (but not exclusive)": "RWTH-Verein (aber nicht exklusiv)", "Students from FH, language schools, Azubis and Alumnis are also welcome.": "Studierende von FHs, Sprachschulen, Azubis und Alumni sind ebenfalls willkommen.", "Founded in 2014": "Gegründet 2014", "It has faced a lot of challenges and overcome many barriers.": "Er hat viele Herausforderungen gemeistert und viele Hürden überwunden.", "Reborn in 2022": "Neugeboren 2022", "We're stronger and more motivated with new goals.": "Wir sind stärker und motivierter mit neuen Zielen.", "Things the team took home after events, like bags and decorations.": "Dinge, die das Team nach Events mitgenommen hat, wie Taschen und Dekoration.", "You can't access this form.": "Du hast keinen Zugriff auf dieses Formular.", "Team leader": "Teamleiter", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
     "Title is required.": "Titel ist erforderlich.", "Number selected. Copy it.": "Nummer markiert. Bitte kopieren.", "Next event": "Nächstes Event", "Latest event": "Letztes Event",
     "Latest news": "Neueste Nachricht", "View on Instagram": "Auf Instagram ansehen",
     "The site is not connected to Supabase yet. See README.md.": "Die Seite ist noch nicht mit Supabase verbunden. Siehe README.md.",
@@ -639,9 +639,95 @@
     document.head.append(s);
   }
 
+  /* ---------- inventory ---------- */
+  var invState = null, invBusy = false, invBound = false, invNames = {};
+  function invCss() {
+    document.head.append(el("style", { text:
+      ".inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}" +
+      ".inv-card{padding:0;overflow:hidden;display:flex;flex-direction:column}.inv-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}" +
+      ".inv-card .pad{padding:16px;display:grid;gap:8px}.inv-card h3{margin:0;overflow-wrap:anywhere}.inv-card .meta{font-size:.85rem;opacity:.7;margin:0}"
+    }));
+  }
+  function invCanDel(r) {
+    var p = invState && invState.profile, s = invState && invState.session;
+    if (!p || !s) return false;
+    return r.created_by === s.user.id || p.role === "admin" || (p.teams || []).indexOf("hr") > -1;
+  }
+  function invRender(rows) {
+    var grid = document.getElementById("invGrid"); if (!grid) return;
+    grid.className = "inv-grid"; grid.replaceChildren();
+    if (!rows.length) { grid.append(el("div", { class: "empty", text: T("No items yet.") })); return; }
+    var sb = sbc();
+    rows.forEach(function (r) {
+      var card = el("div", { class: "card inv-card" });
+      if (r.image_url) card.append(el("a", { href: r.image_url, target: "_blank", rel: "noopener noreferrer" }, el("img", { src: r.image_url, alt: r.title || "", loading: "lazy" })));
+      var pad = el("div", { class: "pad" }, el("h3", { text: r.title || "" }));
+      if (r.body) pad.append(el("div", { class: "md" }, md(r.body)));
+      var d = new Date(r.created_at);
+      pad.append(el("p", { class: "meta", text: (invNames[r.created_by] || "") + (invNames[r.created_by] ? " · " : "") + d.toLocaleDateString(LANG === "de" ? "de-DE" : "en-GB") }));
+      if (invCanDel(r)) {
+        var dl = el("button", { class: "link-btn", type: "button", text: T("Delete") }), armed = false;
+        dl.addEventListener("click", function () {
+          if (!armed) { armed = true; dl.textContent = T("Tap again to delete"); setTimeout(function () { armed = false; dl.textContent = T("Delete"); }, 4000); return; }
+          sb.from("inventory").delete().eq("id", r.id).then(function (res) { if (res.error) { dl.textContent = res.error.message; return; } invLoad(); });
+        });
+        pad.append(el("div", null, dl));
+      }
+      card.append(pad); grid.append(card);
+    });
+  }
+  function invLoad() {
+    var sb = sbc(); if (!sb || invBusy) return;
+    invBusy = true;
+    sb.from("inventory").select("*").order("created_at", { ascending: false }).limit(200).then(function (res) {
+      var rows = res.data || [];
+      var ids = uniq(rows.map(function (r) { return r.created_by; }));
+      var p = ids.length ? sb.from("profiles").select("id,full_name").in("id", ids).then(function (np) { ((np && np.data) || []).forEach(function (x) { invNames[x.id] = x.full_name; }); }, function () {}) : Promise.resolve();
+      return Promise.resolve(p).then(function () { invRender(rows); });
+    }).then(function () { invBusy = false; }, function () { invBusy = false; });
+  }
+  function invBind() {
+    if (invBound) return;
+    var f = document.getElementById("invForm"); if (!f) return;
+    invBound = true;
+    var msg = document.getElementById("invMsg");
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var sb = sbc(); if (!sb) return;
+      var title = document.getElementById("invTitle").value.trim(), body = document.getElementById("invBody").value.trim();
+      var file = document.getElementById("invImage").files[0];
+      if (!title) { msg.textContent = T("Please add a name."); return; }
+      if (file && (!/^image\//.test(file.type) || file.size > 10 * 1024 * 1024)) { msg.textContent = T("Photo must be an image under 10 MB."); return; }
+      var btn = f.querySelector("button[type=submit]"); btn.disabled = true; msg.textContent = T("Saving…");
+      var up = Promise.resolve(null);
+      if (file) {
+        var ext = ((file.name.split(".").pop() || "jpg") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        var path = "inventory/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+        up = sb.storage.from("media").upload(path, file, { contentType: file.type, upsert: false }).then(function (r) {
+          if (r.error) throw r.error;
+          return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+        });
+      }
+      up.then(function (url) { return sb.from("inventory").insert({ title: title, body: body || null, image_url: url }); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        f.reset(); msg.textContent = T("Posted."); invLoad();
+      }).catch(function (e) { msg.textContent = (e && e.message) || "Error"; }).then(function () { btn.disabled = false; });
+    });
+  }
+  window.TUNRW_INV = function (state) {
+    invState = state;
+    var sb = sbc(); if (!sb || !document.getElementById("invGrid")) return;
+    var role = state && state.profile && state.profile.role;
+    var team = role === "team" || role === "admin";
+    var locked = document.getElementById("invLocked"), open = document.getElementById("invOpen");
+    if (locked) locked.hidden = team; if (open) open.hidden = !team;
+    if (!team) return;
+    invBind(); invLoad();
+  };
+
   /* ---------- start ---------- */
   function init() {
-    css(); css2();
+    css(); css2(); invCss();
     langButton();
     contactBlock();
     teamFormField();
