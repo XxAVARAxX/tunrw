@@ -73,6 +73,11 @@ p{margin:0}
 .btn-line:hover{background:var(--n-fg);color:#0C0A0A}
 .btn-sm{padding:.45rem .9rem;font-size:.875rem}
 .msearch{display:block;font:400 1rem var(--body);padding:.8rem 1.1rem .8rem 2.8rem;border-radius:999px;border:1.5px solid var(--line);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 1rem center/18px;color:var(--ink);width:100%;max-width:460px;margin:0 0 24px;transition:border-color .2s,box-shadow .2s}
+.mdet>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;padding:8px 0;user-select:none}
+.mdet>summary::-webkit-details-marker{display:none}
+.mdet .arr{width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .4s cubic-bezier(.22,.8,.3,1);margin:0 3px 0 2px}
+.mdet[data-open="1"] .arr{transform:rotate(45deg)}
+.mdet>summary:hover{color:var(--red)}
 .msearch:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(200,16,46,.15)}
 .link-btn{background:none;border:0;padding:0;font:600 .85rem var(--body);color:var(--red);cursor:pointer;text-decoration:underline}
 .nw .link-btn{color:var(--n-yel)}
