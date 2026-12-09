@@ -162,7 +162,7 @@
     "Could not delete": "Konnte nicht gelöscht werden", "Instagram link (https)": "Instagram-Link (https)", "Website (https)": "Webseite (https)",
     "Price (optional)": "Preis (optional)", "Edit": "Bearbeiten", "Wide 16:9": "Breit 16:9", "Portrait 4:5": "Hochformat 4:5",
     "Replace photo (optional)": "Foto ersetzen (optional)", "Move photo left / right": "Foto nach links / rechts verschieben", "Move photo up / down": "Foto nach oben / unten verschieben",
-    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "Inventory": "Inventar", "Add an item (team members only)": "Gegenstand hinzufügen (nur Teammitglieder)", "Item name": "Name des Gegenstands", "Details (optional)": "Details (optional)", "Photo": "Foto", "Post item": "Gegenstand posten", "No items yet.": "Noch keine Gegenstände.", "Please add a name.": "Bitte einen Namen angeben.", "Photo must be an image under 10 MB.": "Das Foto muss ein Bild unter 10 MB sein.", "Posted.": "Gepostet.", "Inventory is for team members only.": "Das Inventar ist nur für Teammitglieder.", "RWTH Association (but not exclusive)": "RWTH-Verein (aber nicht exklusiv)", "Students from FH, language schools, Azubis and Alumnis are also welcome.": "Studierende von FHs, Sprachschulen, Azubis und Alumni sind ebenfalls willkommen.", "Founded in 2014": "Gegründet 2014", "It has faced a lot of challenges and overcome many barriers.": "Er hat viele Herausforderungen gemeistert und viele Hürden überwunden.", "Reborn in 2022": "Neugeboren 2022", "We're stronger and more motivated with new goals.": "Wir sind stärker und motivierter mit neuen Zielen.", "Things the team took home after events, like bags and decorations.": "Dinge, die das Team nach Events mitgenommen hat, wie Taschen und Dekoration.", "You can't access this form.": "Du hast keinen Zugriff auf dieses Formular.", "Team leader": "Teamleiter", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
+    "Save changes": "Änderungen speichern", "Cancel": "Abbrechen", "Events": "Events", "Close": "Schließen", "Previous month": "Voriger Monat", "Next month": "Nächster Monat", "Today": "Heute", "Passed event": "Vergangenes Event", "Upcoming event": "Kommendes Event", "No photo yet": "Noch kein Foto", "Not allowed.": "Nicht erlaubt.", "Event title": "Titel", "Date": "Datum", "Time (optional)": "Uhrzeit (optional)", "Place (optional)": "Ort (optional)", "Save event": "Event speichern", "Cancel edit": "Bearbeitung abbrechen", "Add an event (event team only)": "Event hinzufügen (nur Event-Team)", "Edit event": "Event bearbeiten", "Saved.": "Gespeichert.", "Text": "Text", "Save": "Speichern", "Contact": "Kontakt", "Our events": "Unsere Events", "Event calendar": "Event-Kalender", "Moments from our events": "Momente unserer Events", "The TunRW event is made to bring all students and many Tunisians in Aachen together, so they meet each other and have fun.": "Das TunRW-Event bringt alle Studierenden und viele Tunesier in Aachen zusammen, damit sie sich kennenlernen und Spaß haben.", "We have many events like Play Night, Study With Me, Karting, Hiking, Infowochenende and many more.": "Wir haben viele Events wie Play Night, Study With Me, Karting, Wandern, Infowochenende und viele mehr.", "Click a circle to see the event.": "Klicke auf einen Kreis, um das Event zu sehen.", "Click a polaroid to see all photos.": "Klicke auf ein Polaroid, um alle Fotos zu sehen.", "Inventory": "Inventar", "Add an item (team members only)": "Gegenstand hinzufügen (nur Teammitglieder)", "Item name": "Name des Gegenstands", "Details (optional)": "Details (optional)", "Photo": "Foto", "Post item": "Gegenstand posten", "No items yet.": "Noch keine Gegenstände.", "Please add a name.": "Bitte einen Namen angeben.", "Photo must be an image under 10 MB.": "Das Foto muss ein Bild unter 10 MB sein.", "Posted.": "Gepostet.", "Inventory is for team members only.": "Das Inventar ist nur für Teammitglieder.", "RWTH Association (but not exclusive)": "RWTH-Verein (aber nicht exklusiv)", "Students from FH, language schools, Azubis and Alumnis are also welcome.": "Studierende von FHs, Sprachschulen, Azubis und Alumni sind ebenfalls willkommen.", "Founded in 2014": "Gegründet 2014", "It has faced a lot of challenges and overcome many barriers.": "Er hat viele Herausforderungen gemeistert und viele Hürden überwunden.", "Reborn in 2022": "Neugeboren 2022", "We're stronger and more motivated with new goals.": "Wir sind stärker und motivierter mit neuen Zielen.", "Things the team took home after events, like bags and decorations.": "Dinge, die das Team nach Events mitgenommen hat, wie Taschen und Dekoration.", "You can't access this form.": "Du hast keinen Zugriff auf dieses Formular.", "Team leader": "Teamleiter", "Board": "Vorstand", "Sponsors": "Sponsoren", "All teams": "Alle Teams", "Team of this form": "Team dieses Formulars", "Import all team protocol forms": "Alle Team-Protokolle importieren", "Importing": "Importiere", "imported": "importiert", "already there": "schon vorhanden", "Failed:": "Fehlgeschlagen:", "New protocol": "Neues Protokoll", "View only": "Nur Ansicht", "No protocols yet.": "Noch keine Protokolle.", "Print / PDF": "Drucken / PDF", "Save protocol": "Protokoll speichern", "The link must start with https://": "Der Link muss mit https:// beginnen.",
     "Title is required.": "Titel ist erforderlich.", "Number selected. Copy it.": "Nummer markiert. Bitte kopieren.", "Next event": "Nächstes Event", "Latest event": "Letztes Event",
     "Latest news": "Neueste Nachricht", "View on Instagram": "Auf Instagram ansehen",
     "The site is not connected to Supabase yet. See README.md.": "Die Seite ist noch nicht mit Supabase verbunden. Siehe README.md.",
@@ -725,9 +725,282 @@
     invBind(); invLoad();
   };
 
+  /* ---------- events page ---------- */
+  var evCan = false, evCanFor = "", evRows = [], evSlots = [], evView = null, evLoaded = false, evBusy = false, evEdit = null, evBuilt = false;
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function evKey(y, m, d) { return y + "-" + p2(m + 1) + "-" + p2(d); }
+  function evTodayKey() { var d = new Date(); return evKey(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function evLoc() { return LANG === "de" ? "de-DE" : "en-GB"; }
+  function evCss() {
+    document.head.append(el("style", { text:
+      ".ev-cal{max-width:1000px;margin:0 auto}.ev-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}" +
+      ".ev-title{margin:0;font-size:clamp(1.4rem,3.5vw,2.2rem);text-transform:capitalize}.ev-nav{display:flex;gap:8px}" +
+      ".ev-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.ev-wd{text-align:center;font-weight:700;font-size:.85rem;opacity:.7;padding:6px 0;text-transform:uppercase;letter-spacing:.06em}" +
+      ".ev-c{min-height:92px;border:1px solid rgba(255,255,255,.14);border-radius:14px;display:grid;place-items:center;padding:6px}.ev-empty{border:0}.ev-today{outline:2px solid currentColor;outline-offset:-2px}.ev-n{opacity:.7;font-size:1.05rem}" +
+      ".ev-dot{width:58px;height:58px;max-width:100%;border-radius:50%;border:0;color:#fff;font-weight:700;font-size:1.15rem;font-family:inherit;cursor:pointer;transition:transform .2s}.ev-dot:hover{transform:scale(1.12)}.ev-red{background:#D7141A}.ev-green{background:#1f9d55}" +
+      ".ev-legend{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}.ev-key{width:16px;height:16px;border-radius:50%;display:inline-block}" +
+      "@media(max-width:640px){.ev-c{min-height:52px;padding:2px;border-radius:10px}.ev-dot{width:38px;height:38px;font-size:.9rem}.ev-grid{gap:4px}}" +
+      ".evm{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;overflow:auto;padding:24px 16px}.evm-card{max-width:860px;margin:0 auto;background:var(--bg,#141010);color:var(--fg,#f4efef);border-radius:18px;padding:28px 26px;position:relative;display:grid;gap:14px}.evm-x{position:absolute;top:14px;right:18px}" +
+      ".evm-card h3{margin:0;padding-right:70px}.evm-card label{display:grid;gap:6px}.ev-item{border-top:1px solid rgba(255,255,255,.14);padding-top:14px;display:grid;gap:8px}.ev-item h3{padding-right:0}" +
+      ".pol-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;padding:10px}" +
+      ".pol{background:#fff;color:#141010;border:0;padding:10px 10px 52px;box-shadow:0 10px 26px rgba(0,0,0,.4);transform:rotate(var(--r,0deg));transition:transform .25s;cursor:pointer;position:relative;text-align:center;font-family:inherit}" +
+      ".pol:hover{transform:rotate(0deg) scale(1.05);z-index:2}.pol .ph{aspect-ratio:1/1;background:#d9d4d4;display:grid;place-items:center;color:#777;font-size:.85rem;overflow:hidden}.pol .ph img{width:100%;height:100%;object-fit:cover;display:block}" +
+      ".pol .cap{position:absolute;left:8px;right:8px;bottom:14px;font-family:Caveat,'Comic Sans MS',cursive;font-size:1.3rem;font-weight:700;overflow-wrap:anywhere}" +
+      ".pol-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;margin-top:6px}.pol-row .pol{cursor:default;padding-bottom:10px}.pol-row .pol:hover{transform:rotate(var(--r,0deg));scale:1}" +
+      ".pol .ph.tx{display:block;background:#fff;border:1px dashed #bbb;padding:14px;text-align:left;overflow:auto;overflow-wrap:anywhere;font-size:.95rem;color:#141010}" +
+      "@media(max-width:960px){.pol-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}"
+    }));
+  }
+  function evModal(build) {
+    var ov = el("div", { class: "evm", "data-lenis-prevent": "" });
+    var card = el("div", { class: "evm-card" });
+    var x = el("button", { class: "link-btn evm-x", type: "button", text: T("Close") });
+    function close() { ov.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    x.addEventListener("click", close);
+    ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
+    document.addEventListener("keydown", onKey);
+    card.append(x); ov.append(card); document.body.append(ov);
+    build(card, close);
+  }
+  function evUpload(file) {
+    var sb = sbc();
+    var ext = ((file.name.split(".").pop() || "jpg") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    var path = "events/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    return sb.storage.from("media").upload(path, file, { contentType: file.type, upsert: false }).then(function (r) {
+      if (r.error) throw r.error;
+      return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+    });
+  }
+
+  /* calendar */
+  function evRenderCal() {
+    var box = document.getElementById("evCal"); if (!box) return;
+    var now = new Date(); if (!evView) evView = { y: now.getFullYear(), m: now.getMonth() };
+    box.className = "ev-cal"; box.replaceChildren();
+    var prev = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "‹", "aria-label": T("Previous month") });
+    var next = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "›", "aria-label": T("Next month") });
+    var tod = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: T("Today") });
+    prev.addEventListener("click", function () { evView.m--; if (evView.m < 0) { evView.m = 11; evView.y--; } evRenderCal(); });
+    next.addEventListener("click", function () { evView.m++; if (evView.m > 11) { evView.m = 0; evView.y++; } evRenderCal(); });
+    tod.addEventListener("click", function () { var n = new Date(); evView = { y: n.getFullYear(), m: n.getMonth() }; evRenderCal(); });
+    box.append(el("div", { class: "ev-head" },
+      el("h3", { class: "ev-title", text: new Date(evView.y, evView.m, 1).toLocaleDateString(evLoc(), { month: "long", year: "numeric" }) }),
+      el("div", { class: "ev-nav" }, prev, tod, next)));
+    var grid = el("div", { class: "ev-grid" });
+    for (var i = 0; i < 7; i++) grid.append(el("div", { class: "ev-wd", text: new Date(2024, 0, 1 + i).toLocaleDateString(evLoc(), { weekday: "short" }) }));
+    var first = (new Date(evView.y, evView.m, 1).getDay() + 6) % 7;
+    var dim = new Date(evView.y, evView.m + 1, 0).getDate();
+    for (var e = 0; e < first; e++) grid.append(el("div", { class: "ev-c ev-empty" }));
+    var tk = evTodayKey();
+    for (var d = 1; d <= dim; d++) {
+      (function (day) {
+        var key = evKey(evView.y, evView.m, day);
+        var list = evRows.filter(function (r) { return r.event_date === key; });
+        var cell = el("div", { class: "ev-c" + (key === tk ? " ev-today" : "") });
+        if (list.length) {
+          var b = el("button", { type: "button", class: "ev-dot " + (key < tk ? "ev-red" : "ev-green"), text: String(day), "aria-label": list[0].title });
+          b.addEventListener("click", function () { evDay(key, list); });
+          cell.append(b);
+        } else cell.append(el("span", { class: "ev-n", text: String(day) }));
+        grid.append(cell);
+      })(d);
+    }
+    box.append(grid);
+    box.append(el("div", { class: "ev-legend" }, el("span", { class: "ev-key ev-red" }), el("span", { text: T("Passed event") }), el("span", { class: "ev-key ev-green", style: "margin-left:14px" }), el("span", { text: T("Upcoming event") })));
+  }
+  function evDay(key, list) {
+    evModal(function (card, close) {
+      card.append(el("h3", { text: new Date(key + "T00:00:00").toLocaleDateString(evLoc(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }));
+      list.forEach(function (r) {
+        var it = el("div", { class: "ev-item" }, el("h3", { text: r.title }));
+        var meta = [r.time_text, r.place].filter(Boolean).join(" · ");
+        if (meta) it.append(el("p", { class: "meta", text: meta }));
+        if (r.body) it.append(el("div", { class: "md" }, md(r.body)));
+        if (evCan) {
+          var ed = el("button", { class: "link-btn", type: "button", text: T("Edit") });
+          ed.addEventListener("click", function () { close(); evStartEdit(r); });
+          var dl = el("button", { class: "link-btn", type: "button", text: T("Delete") }), armed = false;
+          dl.addEventListener("click", function () {
+            if (!armed) { armed = true; dl.textContent = T("Tap again to delete"); setTimeout(function () { armed = false; dl.textContent = T("Delete"); }, 4000); return; }
+            sbc().from("tunrw_events").delete().eq("id", r.id).select().then(function (res) {
+              if (res.error || !res.data || !res.data.length) { dl.textContent = T("Not allowed."); return; }
+              close(); evLoad();
+            });
+          });
+          it.append(el("div", { style: "display:flex;gap:14px" }, ed, dl));
+        }
+        card.append(it);
+      });
+    });
+  }
+
+  /* composer for the events team */
+  function evBuildComposer() {
+    var box = document.getElementById("evComposerBox"); if (!box) return;
+    box.hidden = !evCan;
+    if (!evCan || evBuilt) return;
+    evBuilt = true;
+    var f = el("form", { id: "evForm" });
+    function lab(id, text, input) { input.id = id; return el("label", { for: id }, el("span", { text: T(text) }), input); }
+    var t = lab("evT", "Event title", el("input", { type: "text", maxlength: "120", required: "" }));
+    var dt = lab("evD", "Date", el("input", { type: "date", required: "" }));
+    var tm = lab("evTm", "Time (optional)", el("input", { type: "text", maxlength: "40", placeholder: "18:00" }));
+    var pl = lab("evP", "Place (optional)", el("input", { type: "text", maxlength: "200" }));
+    var bd = lab("evB", "Details (optional)", el("textarea", { maxlength: "2000" }));
+    var save = el("button", { class: "btn btn-red", type: "submit", text: T("Save event") });
+    var cancel = el("button", { class: "link-btn", type: "button", text: T("Cancel edit"), hidden: "" });
+    var msg = el("p", { class: "form-msg", role: "status" });
+    var sum = el("summary", { id: "evSum", text: T("Add an event (event team only)") });
+    function reset() { f.reset(); evEdit = null; cancel.hidden = true; sum.textContent = T("Add an event (event team only)"); }
+    cancel.addEventListener("click", reset);
+    f.append(t, dt, tm, pl, bd, el("div", { style: "display:flex;gap:14px;align-items:center" }, save, cancel), msg);
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var sb = sbc(); if (!sb) return;
+      var row = { title: t.querySelector("input").value.trim(), event_date: dt.querySelector("input").value, time_text: tm.querySelector("input").value.trim() || null, place: pl.querySelector("input").value.trim() || null, body: bd.querySelector("textarea").value.trim() || null };
+      if (!row.title || !row.event_date) return;
+      save.disabled = true; msg.textContent = T("Saving…");
+      var op = evEdit ? sb.from("tunrw_events").update(row).eq("id", evEdit).select() : sb.from("tunrw_events").insert(row).select();
+      op.then(function (res) {
+        if (res.error || !res.data || !res.data.length) throw new Error(T("Not allowed."));
+        reset(); msg.textContent = T("Saved."); evLoad();
+      }).catch(function (e) { msg.textContent = (e && e.message) || "Error"; }).then(function () { save.disabled = false; });
+    });
+    var det = el("details", { class: "composer", id: "evDet" }, sum, f);
+    box.replaceChildren(det);
+    window.__evReset = reset;
+  }
+  function evStartEdit(r) {
+    var det = document.getElementById("evDet"); if (!det) return;
+    evEdit = r.id;
+    document.getElementById("evT").querySelector ? 0 : 0;
+    document.querySelector("#evT").value = r.title || "";
+    document.querySelector("#evD").value = r.event_date || "";
+    document.querySelector("#evTm").value = r.time_text || "";
+    document.querySelector("#evP").value = r.place || "";
+    document.querySelector("#evB").value = r.body || "";
+    document.getElementById("evSum").textContent = T("Edit event");
+    var c = document.querySelector("#evForm .link-btn"); if (c) c.hidden = false;
+    det.open = true; det.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  /* polaroids */
+  function evFrames(s) {
+    var f = Array.isArray(s.frames) ? s.frames.slice(0, 5) : [];
+    while (f.length < 5) f.push(f.length < 3 ? { img: null } : { text: "" });
+    return f;
+  }
+  function evRenderPol() {
+    var box = document.getElementById("evPolaroids"); if (!box) return;
+    box.className = "pol-grid"; box.replaceChildren();
+    evSlots.forEach(function (s, i) {
+      var fr = evFrames(s);
+      var first = fr.filter(function (f, k) { return k < 3 && f.img; })[0];
+      var ph = el("div", { class: "ph" });
+      if (first) ph.append(el("img", { src: first.img, alt: s.title, loading: "lazy" })); else ph.append(el("span", { text: T("No photo yet") }));
+      var pol = el("button", { type: "button", class: "pol", style: "--r:" + (((i % 4) - 1.5) * 1.6) + "deg", "aria-label": s.title }, ph, el("span", { class: "cap", text: s.title }));
+      pol.addEventListener("click", function () { evSlot(s); });
+      box.append(pol);
+    });
+  }
+  function evSlot(s) {
+    evModal(function (card, close) {
+      var body = el("div", { style: "display:grid;gap:14px" });
+      card.append(body);
+      var fr = evFrames(s);
+      function view() {
+        body.replaceChildren(el("h3", { text: s.title }));
+        var row = el("div", { class: "pol-row" });
+        fr.forEach(function (f, k) {
+          var ph;
+          if (k < 3) {
+            ph = el("div", { class: "ph" });
+            if (f.img) ph.append(el("img", { src: f.img, alt: s.title, loading: "lazy" })); else ph.append(el("span", { text: T("No photo yet") }));
+          } else {
+            ph = el("div", { class: "ph tx" });
+            if (f.text) ph.append(md(f.text)); else ph.append(el("span", { style: "color:#999", text: "—" }));
+          }
+          row.append(el("div", { class: "pol", style: "--r:" + ((k % 3 - 1) * 1.4) + "deg" }, ph));
+        });
+        body.append(row);
+        if (evCan) {
+          var eb = el("button", { class: "btn btn-red", type: "button", text: T("Edit") });
+          eb.addEventListener("click", edit);
+          body.append(el("div", null, eb));
+        }
+      }
+      function edit() {
+        body.replaceChildren(el("h3", { text: T("Edit") }));
+        var ti = el("input", { type: "text", maxlength: "80", value: s.title });
+        body.append(el("label", null, el("span", { text: T("Event title") }), ti));
+        var files = [], texts = [];
+        fr.forEach(function (f, k) {
+          if (k < 3) {
+            var fi = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif" });
+            files[k] = fi;
+            var lbl = el("label", null, el("span", { text: T("Photo") + " " + (k + 1) }), fi);
+            if (f.img) lbl.append(el("img", { src: f.img, alt: "", style: "max-width:140px;border-radius:8px", loading: "lazy" }));
+            body.append(lbl);
+          } else {
+            var ta = el("textarea", { maxlength: "1500" }); ta.value = f.text || "";
+            texts[k] = ta;
+            body.append(el("label", null, el("span", { text: T("Text") + " " + (k - 2) }), ta));
+          }
+        });
+        var msg = el("p", { class: "form-msg", role: "status" });
+        var sv = el("button", { class: "btn btn-red", type: "button", text: T("Save") });
+        var cn = el("button", { class: "link-btn", type: "button", text: T("Cancel") });
+        cn.addEventListener("click", view);
+        sv.addEventListener("click", function () {
+          var title = ti.value.trim(); if (!title) { msg.textContent = T("Please add a name."); return; }
+          for (var k = 0; k < 3; k++) { var fl = files[k].files[0]; if (fl && (!/^image\//.test(fl.type) || fl.size > 10 * 1024 * 1024)) { msg.textContent = T("Photo must be an image under 10 MB."); return; } }
+          sv.disabled = true; msg.textContent = T("Saving…");
+          var next = fr.map(function (f) { return { img: f.img || null, text: f.text || "" }; });
+          var chain = Promise.resolve();
+          [0, 1, 2].forEach(function (k) {
+            var fl = files[k].files[0];
+            if (fl) chain = chain.then(function () { return evUpload(fl); }).then(function (u) { next[k] = { img: u }; });
+          });
+          chain.then(function () {
+            [3, 4].forEach(function (k) { next[k] = { text: texts[k].value.trim() }; });
+            return sbc().from("tunrw_event_slots").update({ title: title, frames: next, updated_at: new Date().toISOString() }).eq("slot", s.slot).select();
+          }).then(function (res) {
+            if (res.error || !res.data || !res.data.length) throw new Error(T("Not allowed."));
+            s.title = title; s.frames = next; fr = evFrames(s);
+            evLoad(); view();
+          }).catch(function (e) { msg.textContent = (e && e.message) || "Error"; sv.disabled = false; });
+        });
+        body.append(el("div", { style: "display:flex;gap:14px;align-items:center" }, sv, cn), msg);
+      }
+      view();
+    });
+  }
+
+  function evRenderAll() { evRenderCal(); evRenderPol(); evBuildComposer(); }
+  function evLoad() {
+    var sb = sbc(); if (!sb || evBusy) return Promise.resolve();
+    evBusy = true;
+    return Promise.all([
+      sb.from("tunrw_events").select("*").order("event_date", { ascending: true }).limit(1000),
+      sb.from("tunrw_event_slots").select("*").order("slot", { ascending: true })
+    ]).then(function (r) { evRows = r[0].data || []; evSlots = r[1].data || []; evLoaded = true; evBusy = false; evRenderAll(); }, function () { evBusy = false; });
+  }
+  window.TUNRW_EVT = function (state) {
+    var sb = sbc(); if (!sb || !document.getElementById("evCal")) return;
+    var uid = state && state.session ? state.session.user.id : "";
+    var p = Promise.resolve();
+    if (uid !== evCanFor) {
+      evCanFor = uid;
+      if (!uid) evCan = false;
+      else p = Promise.resolve(sb.rpc("can_edit_events")).then(function (r) { evCan = !!(r && r.data === true); }, function () { evCan = false; });
+    }
+    p.then(function () { if (!evLoaded) evLoad(); else evRenderAll(); });
+  };
+
   /* ---------- start ---------- */
   function init() {
-    css(); css2(); invCss();
+    css(); css2(); invCss(); evCss();
     langButton();
     contactBlock();
     teamFormField();
