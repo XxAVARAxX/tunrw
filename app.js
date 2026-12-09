@@ -6,7 +6,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var SIGNUP = "https://l.instagram.com/?u=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLScoJC615em3C7VC911gsHPzwxYhgztD2-uTR5A4e-uBlE1sxw%2Fviewform%3Fusp%3Dheader%26utm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio&e=AUAb2nIJ0bqP0zi9CIH25gdIXgqyR5uy8Gct2S6HgjcobUomRgPkZjQj7596y1INMh7k406C9Ash4ekAchAS_0tU7qjewjbqvR07X3BOrgxvz85FiV6k9Fs125a3Wh-T42QMoXyu6gEf2DSzmU70nXk";
 
-  var state = { session: null, profile: null, posts: [], photos: [], sponsors: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
+  var state = { session: null, profile: null, posts: [], photos: [], sponsors: [], merch: [], postsReady: false, eps: [], epsReady: false, team: [], teamReady: false, members: [], loadErr: false };
 
   document.querySelectorAll("[data-signup]").forEach(function (a) { a.href = SIGNUP; });
 
@@ -35,13 +35,14 @@
   var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
   var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
   function myTeams() { return (state.profile && state.profile.teams) || []; }
-  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["sponsors", "Sponsors page"], ["members", "Manage members"]];
+  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["sponsors", "Sponsors page"], ["merch", "Merch page"], ["members", "Manage members"]];
   function myAccess() { return (state.profile && state.profile.post_access) || []; }
   function hasAccess(a) { return isAdmin() || ((role() === "team" || role() === "visitor") && myAccess().indexOf(a) > -1); }
   function canHome() { return hasAccess("home"); }
   function canEps() { return hasAccess("episodes"); }
   function canTeamPage() { return hasAccess("team"); }
   function canSponsors() { return hasAccess("sponsors"); }
+  function canMerch() { return hasAccess("merch"); }
   function canManage() { return hasAccess("members"); }
   function isTeam() { return role() === "team" || role() === "admin"; }
   function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
@@ -74,6 +75,7 @@
     photos: { image: true, def: "tall", fields: [["title", "text", "Caption (optional)", true]] },
     episodes: { image: true, def: "wide", fields: [["title", "text", "Title"], ["when_date", "date", "Date"], ["body", "textarea", "Text"], ["link", "url", "Link (https)"]] },
     sponsors: { image: true, nopos: true, fields: [["name", "text", "Sponsor name"], ["body", "textarea", "About the sponsor"], ["link", "url", "Website (https)"]] },
+    merch: { image: true, def: "tall", fields: [["name", "text", "Name"], ["body", "textarea", "Description (optional)", true], ["price", "text", "Price (optional)", true]] },
     team_items: { image: false, fields: [["kind", "select", "Type", [["meeting", "Meeting"], ["info", "Info"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["time_text", "time", "Time"], ["place", "text", "Place"], ["body", "textarea", "Text"]] }
   };
   function openEdit(table, row) {
@@ -311,6 +313,28 @@
       grid.insertBefore(card, slot);
     });
   }
+  var DEFAULT_MERCH = [
+    { id: "d1", name: "Hat", body: "TunRW cap.", image_url: "assets/hat.jpg" },
+    { id: "d2", name: "T-shirt", body: "TunRW tee.", image_url: "assets/tshirt.jpg" },
+    { id: "d3", name: "Hoodie", body: "TunRW hoodie.", image_url: "assets/hoodie.jpg" }
+  ];
+  function renderMerch() {
+    var grid = $("#merchGrid"); if (!grid) return;
+    grid.textContent = "";
+    var items = state.merchReady ? state.merch : DEFAULT_MERCH;
+    items.forEach(function (m) {
+      var img = safeUrl(m.image_url), photo = null;
+      if (img) { var im = h("img", { src: img, alt: m.name || "Merch", loading: "lazy" }); applyPos(im, m.image_pos); photo = h("div", { class: "merch-photo" }, im); }
+      var msg = "Hi TunRW, I want to order " + (m.name ? "the " + m.name : "merch") + ".";
+      grid.append(h("div", { class: "card item" },
+        photo,
+        h("h3", { text: m.name || "" }),
+        m.body ? h("p", { style: "white-space:pre-line;overflow-wrap:anywhere", text: m.body }) : null,
+        m.price ? h("p", { style: "font-weight:700", text: m.price }) : null,
+        h("a", { class: "btn btn-red", target: "_blank", rel: "noopener noreferrer", href: "https://wa.me/4917624609121?text=" + encodeURIComponent(msg), text: "Order on WhatsApp" }),
+        canMerch() && state.merchReady ? rowActions("merch", m) : null));
+    });
+  }
   function renderEpisodes() {
     var g = $("#episodes"); g.replaceChildren();
     if (!sb) { g.append(h("div", { class: "empty", text: "Episodes appear here once Supabase is connected. Watch on YouTube meanwhile." })); return; }
@@ -450,9 +474,9 @@
       txt.textContent = "Signed in as " + who + " · " + label + (myTeams().length ? " · " + myTeams().map(function (t) { return TEAM_LABEL[t] || t; }).join(", ") : "");
       bar.hidden = false;
     } else bar.hidden = true;
-    [["#sponsorComposer", canSponsors()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage()]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
+    [["#sponsorComposer", canSponsors()], ["#merchComposer", canMerch()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage()]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
-  function renderAll() { renderAuth(); renderSponsors(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
+  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
 
   /* ---------- data ---------- */
   function loadPublic() {
@@ -461,10 +485,11 @@
       sb.from("posts").select("*").order("created_at", { ascending: false }).limit(60),
       sb.from("episodes").select("*").order("created_at", { ascending: false }).limit(60),
       sb.from("photos").select("*").order("created_at", { ascending: false }).limit(200),
-      sb.from("sponsors").select("*").order("created_at", { ascending: true }).limit(100)
+      sb.from("sponsors").select("*").order("created_at", { ascending: true }).limit(100),
+      sb.from("merch").select("*").order("created_at", { ascending: true }).limit(100)
     ]).then(function (r) {
       if (r[0].error || r[1].error) state.loadErr = true;
-      state.posts = r[0].data || []; state.eps = r[1].data || []; state.photos = r[2].data || []; state.sponsors = r[3].data || [];
+      state.posts = r[0].data || []; state.eps = r[1].data || []; state.photos = r[2].data || []; state.sponsors = r[3].data || []; state.merch = r[4].data || []; state.merchReady = !r[4].error;
       state.postsReady = state.epsReady = true; renderAll();
     });
   }
@@ -599,6 +624,12 @@
     var row = { name: $("#spName").value.trim(), body: $("#spBody").value.trim() || null, link: link || null };
     return Promise.resolve().then(function () { return logo ? upload(logo, "sponsors") : null; })
       .then(function (u) { row.image_url = u; return sb.from("sponsors").insert(row); }).then(must);
+  });
+  wire("#merchForm", "#mMsg", function () {
+    var img = $("#mImage").files[0];
+    var row = { name: $("#mName").value.trim(), body: $("#mBody").value.trim() || null, price: $("#mPrice").value.trim() || null };
+    return Promise.resolve().then(function () { return img ? upload(img, "merch") : null; })
+      .then(function (u) { row.image_url = u; return sb.from("merch").insert(row); }).then(must);
   });
   wire("#epForm", "#eMsg", function () {
     var link = $("#eLink").value.trim(), img = $("#eImage").files[0];
