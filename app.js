@@ -563,11 +563,11 @@
     m.textContent = "Creating account…";
     sb.auth.signUp({
       email: $("#sEmail").value.trim(), password: $("#sPass").value,
-      options: { data: { full_name: $("#sName").value.trim(), phone: $("#sPhone").value.trim() } }
+      options: { emailRedirectTo: location.origin + location.pathname + "?confirmed=1", data: { full_name: $("#sName").value.trim(), phone: $("#sPhone").value.trim() } }
     }).then(function (r) {
       if (r.error) { m.textContent = r.error.message; return; }
       $("#signupForm").reset();
-      m.textContent = "Account created. You are a Visitor now. Check your email to confirm it if asked, then log in.";
+      m.textContent = "Account created. Check your email to confirm it, then log in. The TunRW admin will approve your account.";
     });
   });
 
@@ -699,6 +699,21 @@
     d.append(f); document.body.append(d);
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   }
+
+  /* ---------- email confirmed page ---------- */
+  var CONFIRMED = /[?&]confirmed=1/.test(location.search), LINK_ERR = /error_description=([^&]*)/.exec(location.hash);
+  function showConfirmed() {
+    var d = h("dialog", { "aria-label": "Email confirmed" });
+    var ok = !LINK_ERR;
+    var f = h("div", { class: "dlg-form", style: "text-align:center" },
+      h("h2", { text: ok ? "Email confirmed \u2713" : "Link problem" }),
+      h("p", { text: ok ? "Your account is verified. You are now authenticated as a Visitor." : "This confirmation link is invalid or expired. Create the account again or log in." }),
+      h("button", { class: "btn btn-red", type: "button", text: "Continue", onclick: function () { d.close(); d.remove(); } }));
+    d.append(f); document.body.append(d);
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+    try { history.replaceState(null, "", location.pathname + "#home"); } catch (e) {}
+  }
+  if (CONFIRMED || LINK_ERR) window.addEventListener("load", function () { setTimeout(showConfirmed, 900); });
 
   /* ---------- start ---------- */
   route(); renderAll();
