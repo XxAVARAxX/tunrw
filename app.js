@@ -37,7 +37,7 @@
   var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
   var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
   function myTeams() { return (state.profile && state.profile.teams) || []; }
-  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["sponsors", "Sponsors page"], ["merch", "Merch page"], ["members", "Manage members"]];
+  var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["sponsors", "Sponsors page"], ["merch", "Merch page"], ["members", "Manage members"], ["leader", "Team leader (meetings for own role)"]];
   function myAccess() { return (state.profile && state.profile.post_access) || []; }
   function hasAccess(a) { return isAdmin() || ((role() === "team" || role() === "visitor") && myAccess().indexOf(a) > -1); }
   function canHome() { return hasAccess("home"); }
@@ -46,6 +46,23 @@
   function canSponsors() { return hasAccess("sponsors"); }
   function canMerch() { return hasAccess("merch"); }
   function canManage() { return hasAccess("members"); }
+  var MEET_ROLES = ["events", "hr", "media", "nawarni"];
+  function meetFull() { return canTeamPage() || (role() === "team" && myTeams().indexOf("hr") > -1); }
+  function canMeetFor(t) { if (meetFull()) return true; return role() === "team" && hasAccess("leader") && !!t && myTeams().indexOf(t) > -1; }
+  function meetRoles() { if (meetFull()) return MEET_ROLES.slice(); return (role() === "team" && hasAccess("leader")) ? MEET_ROLES.filter(function (r) { return myTeams().indexOf(r) > -1; }) : []; }
+  function fillMeetForm() {
+    var sel = $("#tTeam"), kind = $("#tKind"), wrap = $("#tTeamWrap"); if (!sel || !kind) return;
+    var roles = meetRoles(), key = roles.join(",") + (meetFull() ? "F" : "") + (canTeamPage() ? "I" : "");
+    if (sel.dataset.key !== key) {
+      sel.dataset.key = key; sel.replaceChildren();
+      if (meetFull()) sel.append(h("option", { value: "", text: "Everyone" }));
+      roles.forEach(function (r) { sel.append(h("option", { value: r, text: TEAM_LABEL[r] || r })); });
+      var inf = kind.querySelector('option[value="info"]'); if (inf) { inf.disabled = !canTeamPage(); inf.hidden = !canTeamPage(); }
+      if (!canTeamPage()) kind.value = "meeting";
+    }
+    if (wrap) wrap.hidden = kind.value !== "meeting";
+    if (!kind.dataset.wired) { kind.dataset.wired = "1"; kind.addEventListener("change", fillMeetForm); }
+  }
   function isTeam() { return role() === "team" || role() === "admin"; }
   function errText(e) { return (e && e.message) || "Something went wrong. Try again."; }
   function delBtn(table, id) {
@@ -376,6 +393,7 @@
       if (x.when_date) rows.push(["Date", fmtDate(x.when_date)]);
       if (x.time_text) rows.push(["Time", x.time_text]);
       if (x.place) rows.push(["Place / link", x.place]);
+      if (x.team) rows.push(["Role", TEAM_LABEL[x.team] || x.team]);
     }
     var info = h("div", { style: "display:grid;gap:8px;margin:10px 0 14px" });
     rows.forEach(function (r) { info.append(h("p", { style: "margin:0;overflow-wrap:anywhere" }, h("strong", { text: r[0] + ": " }), linkify(r[1]))); });
@@ -398,6 +416,7 @@
   }
   var CLAMP = "display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere";
   function renderTeam() {
+    fillMeetForm();
     var locked = $("#teamLocked"), open = $("#teamOpen");
     locked.hidden = isTeam(); open.hidden = !isTeam();
     if (!isTeam()) {
@@ -420,11 +439,11 @@
       var isPast = m.when_date && m.when_date < today;
       var meta = [fmtDate(m.when_date), m.time_text, m.place].filter(Boolean).join(" · ");
       sg.append(teamCard(m, isPast ? "opacity:.6;cursor:pointer" : "cursor:pointer", h("div", { class: "pad" },
-        h("div", null, h("span", { class: "pill " + (isPast ? "pill-photo" : "pill-event"), text: isPast ? "Past" : "Meeting" })),
+        h("div", null, h("span", { class: "pill " + (isPast ? "pill-photo" : "pill-event"), text: isPast ? "Past" : "Meeting" }), m.team ? h("span", { class: "pill pill-info", style: "margin-left:6px", text: TEAM_LABEL[m.team] || m.team }) : null),
         h("h3", { text: m.title || "" }),
         meta ? h("p", { class: "meta", style: "overflow-wrap:anywhere", text: meta }) : null,
         m.body ? h("p", { class: "body", style: CLAMP, text: window.TUNRW_MDTEXT ? window.TUNRW_MDTEXT(m.body) : m.body }) : null,
-        canTeamPage() ? rowActions("team_items", m) : null
+        canMeetFor(m.team) ? rowActions("team_items", m) : null
       )));
     });
     if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
@@ -557,7 +576,7 @@
       txt.textContent = "Signed in as " + who + " · " + label + (myTeams().length ? " · " + myTeams().map(function (t) { return TEAM_LABEL[t] || t; }).join(", ") : "");
       bar.hidden = false;
     } else bar.hidden = true;
-    [["#sponsorComposer", canSponsors()], ["#merchComposer", canMerch()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage()]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
+    [["#sponsorComposer", canSponsors()], ["#merchComposer", canMerch()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage() || meetRoles().length > 0]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
   function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); }
 
@@ -723,7 +742,10 @@
       .then(function (u) { row.image_url = u; return sb.from("episodes").insert(row); }).then(must);
   });
   wire("#teamForm", "#tMsg", function () {
-    var row = { kind: $("#tKind").value, title: $("#tTitle").value.trim(), body: $("#tBody").value.trim(), when_date: $("#tDate").value || null, time_text: $("#tTime").value || null, place: $("#tPlace").value.trim() || null };
+    var row = { kind: $("#tKind").value, title: $("#tTitle").value.trim(), body: $("#tBody").value.trim(), when_date: $("#tDate").value || null, time_text: $("#tTime").value || null, place: $("#tPlace").value.trim() || null, team: null };
+    if (row.kind === "meeting") row.team = ($("#tTeam") || {}).value || null;
+    if (row.kind === "info" && !canTeamPage()) throw new Error("Only team page editors can post info.");
+    if (row.kind === "meeting" && !canMeetFor(row.team)) throw new Error("You can only post meetings for your own role.");
     var fu = ($("#tFormUrl") || {}).value;
     var pre = (fu && fu.trim() && row.kind === "info" && window.TUNRW_MAKEFORM) ? window.TUNRW_MAKEFORM(fu.trim()) : Promise.resolve(null);
     return pre.then(function (fid) { if (fid) row.form_id = fid; return sb.from("team_items").insert(row); }).then(must).then(function () { if (row.kind === "meeting") notifyTeam(row); });
@@ -781,7 +803,7 @@
     d.append(h("div", { class: "dlg-head" }, h("strong", { text: "Meeting posted" }), h("button", { class: "link-btn", type: "button", text: "Close", onclick: function () { d.close(); d.remove(); } })), h("div", { class: "dlg-form" }, st));
     document.body.append(d);
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
-    sb.functions.invoke("notify-team", { body: { title: row.title, when_date: row.when_date ? fmtDate(row.when_date) : null, time_text: row.time_text, place: row.place } }).then(function (r) {
+    sb.functions.invoke("notify-team", { body: { title: row.title, team: row.team || null, when_date: row.when_date ? fmtDate(row.when_date) : null, time_text: row.time_text, place: row.place } }).then(function (r) {
       if (r.error || !r.data) {
         var ctx = r.error && r.error.context;
         if (ctx && ctx.json) { ctx.json().then(function (j) { st.textContent = "The meeting is posted, but the texts failed: " + ((j && j.error) || "unknown error"); }).catch(function () { st.textContent = "The meeting is posted, but the texts could not be sent."; }); }
