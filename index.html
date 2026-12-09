@@ -530,6 +530,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
             <label for="tTime">Time<input id="tTime" type="time"></label>
             <label for="tPlace">Place or link<input id="tPlace" type="text" maxlength="160"></label>
           </div>
+          <label for="tTeam" id="tTeamWrap">Role (who gets the message)<select id="tTeam"></select></label>
           <label for="tTitle">Title<input id="tTitle" type="text" maxlength="120" required placeholder="General assembly"></label>
           <label for="tBody">Details<textarea id="tBody" maxlength="3000"></textarea></label>
           <div><button class="btn btn-red" type="submit">Post</button></div>
@@ -596,7 +597,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="config.js"></script>
-<script src="extras.js?v=2"></script>
+<script src="extras.js?v=3"></script>
 <script src="app.js"></script>
 </body>
 </html>
