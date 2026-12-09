@@ -417,7 +417,10 @@
     var badge = $("#pendBadge"); badge.hidden = !pend; badge.textContent = pend;
     if (!state.members.length) { g.append(h("div", { class: "empty", text: "No accounts yet." })); return; }
     var order = { pending: 0, team: 1, visitor: 2, admin: 3, rejected: 4 };
-    state.members.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); }).forEach(function (m) {
+    var qs = $("#memberSearch"), q = qs ? qs.value.trim().toLowerCase() : "";
+    var list = state.members.filter(function (m) { return !q || ((m.full_name || "") + " " + (m.email || "") + " " + (m.phone || "")).toLowerCase().indexOf(q) > -1; });
+    if (q && !list.length) { g.append(h("div", { class: "empty", text: "No member found." })); return; }
+    list.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); }).forEach(function (m) {
       var mine = state.session && m.id === state.session.user.id;
       var actions = h("div", { class: "member-actions" });
       if (!mine && m.role !== "admin") {
@@ -631,6 +634,7 @@
     return Promise.resolve().then(function () { return img ? upload(img, "merch") : null; })
       .then(function (u) { row.image_url = u; return sb.from("merch").insert(row); }).then(must);
   });
+  var ms = $("#memberSearch"); if (ms) ms.addEventListener("input", renderMembers);
   wire("#epForm", "#eMsg", function () {
     var link = $("#eLink").value.trim(), img = $("#eImage").files[0];
     if (link && !httpsOnly(link)) throw { message: "The link must start with https://" };
