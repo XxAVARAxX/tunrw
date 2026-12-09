@@ -518,11 +518,11 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
     </div>
     <div id="teamOpen" hidden>
       <details class="composer" id="teamComposer" hidden>
-        <summary>Add a meeting or team info (only you see this)</summary>
+        <summary>Add a meeting or team protocol (only you see this)</summary>
         <form id="teamForm">
           <div class="row2">
             <label for="tKind">Type
-              <select id="tKind"><option value="meeting">Meeting (schedule)</option><option value="info">Team info</option></select>
+              <select id="tKind"><option value="meeting">Meeting (schedule)</option><option value="info">Team protocols</option></select>
             </label>
             <label for="tDate">Date (for meetings)<input id="tDate" type="date"></label>
           </div>
@@ -539,7 +539,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
       </details>
       <div class="sec-head"><h2>Meeting schedule</h2></div>
       <div class="grid" id="teamSched"></div>
-      <div class="sec-head" style="margin-top:40px"><h2>Team info</h2></div>
+      <div class="sec-head" style="margin-top:40px"><h2>Team protocols</h2></div>
       <div class="grid" id="teamInfo"></div>
     </div>
   </div>
@@ -597,7 +597,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="config.js"></script>
-<script src="extras.js?v=7"></script>
-<script src="app.js"></script>
+<script src="extras.js?v=8"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
