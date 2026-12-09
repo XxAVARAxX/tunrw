@@ -352,6 +352,48 @@
       ));
     });
   }
+  /* ---------- team items: small cards, full details in a popup ---------- */
+  function linkify(text) {
+    var frag = document.createDocumentFragment(), re = /https:\/\/[^\s<>"']+/g, last = 0, m;
+    text = String(text || "");
+    while ((m = re.exec(text))) {
+      var url = m[0].replace(/[.,;:!?)]+$/, "");
+      if (m.index > last) frag.append(text.slice(last, m.index));
+      frag.append(h("a", { href: url, target: "_blank", rel: "noopener noreferrer", style: "font-weight:700;text-decoration:underline;color:var(--red);word-break:break-all", text: url }));
+      last = m.index + url.length; re.lastIndex = last;
+    }
+    if (last < text.length) frag.append(text.slice(last));
+    return frag;
+  }
+  function openTeamItem(x) {
+    var old = document.getElementById("teamDlg"); if (old) old.remove();
+    var d = h("dialog", { id: "teamDlg", "data-lenis-prevent": "", "aria-label": x.title || "Details", style: "width:min(680px,94vw);max-height:90vh" });
+    var isMeet = x.kind === "meeting";
+    var rows = [];
+    if (isMeet) {
+      if (x.when_date) rows.push(["Date", fmtDate(x.when_date)]);
+      if (x.time_text) rows.push(["Time", x.time_text]);
+      if (x.place) rows.push(["Place / link", x.place]);
+    }
+    var info = h("div", { style: "display:grid;gap:8px;margin:10px 0 14px" });
+    rows.forEach(function (r) { info.append(h("p", { style: "margin:0;overflow-wrap:anywhere" }, h("strong", { text: r[0] + ": " }), linkify(r[1]))); });
+    var closeBtn = h("button", { class: "link-btn", type: "button", text: "Close", onclick: function () { d.close(); d.remove(); } });
+    d.append(h("div", { class: "dlg-head" }, h("span", { class: "pill " + (isMeet ? "pill-event" : "pill-info"), text: isMeet ? "Meeting" : "Info" }), closeBtn),
+      h("div", { class: "dlg-form" },
+        h("h2", { style: "margin:0;overflow-wrap:anywhere", text: x.title || "" }),
+        info,
+        x.body ? h("p", { style: "white-space:pre-line;overflow-wrap:anywhere;margin:0", class: "body" }, linkify(x.body)) : null));
+    d.addEventListener("click", function (e) { if (e.target === d) { d.close(); d.remove(); } });
+    document.body.append(d);
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+  }
+  function teamCard(x, style, pad) {
+    var card = h("article", { class: "post", style: style, tabindex: "0", role: "button", "aria-label": "Open details: " + (x.title || "") }, pad);
+    card.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".member-actions")) return; openTeamItem(x); });
+    card.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target === card) { e.preventDefault(); openTeamItem(x); } });
+    return card;
+  }
+  var CLAMP = "display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere";
   function renderTeam() {
     var locked = $("#teamLocked"), open = $("#teamOpen");
     locked.hidden = isTeam(); open.hidden = !isTeam();
@@ -374,20 +416,20 @@
     up.concat(past).forEach(function (m) {
       var isPast = m.when_date && m.when_date < today;
       var meta = [fmtDate(m.when_date), m.time_text, m.place].filter(Boolean).join(" · ");
-      sg.append(h("article", { class: "post", style: isPast ? "opacity:.6" : null }, h("div", { class: "pad" },
+      sg.append(teamCard(m, isPast ? "opacity:.6;cursor:pointer" : "cursor:pointer", h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (isPast ? "pill-photo" : "pill-event"), text: isPast ? "Past" : "Meeting" })),
         h("h3", { text: m.title || "" }),
-        meta ? h("p", { class: "meta", text: meta }) : null,
-        m.body ? h("p", { class: "body", text: m.body }) : null,
+        meta ? h("p", { class: "meta", style: "overflow-wrap:anywhere", text: meta }) : null,
+        m.body ? h("p", { class: "body", style: CLAMP, text: m.body }) : null,
         canTeamPage() ? rowActions("team_items", m) : null
       )));
     });
     if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
     infos.forEach(function (x) {
-      ig.append(h("article", { class: "post" }, h("div", { class: "pad" },
+      ig.append(teamCard(x, "cursor:pointer", h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill pill-info", text: "Info" })),
         h("h3", { text: x.title || "" }),
-        x.body ? h("p", { class: "body", text: x.body }) : null,
+        x.body ? h("p", { class: "body", style: CLAMP, text: x.body }) : null,
         canTeamPage() ? rowActions("team_items", x) : null
       )));
     });
