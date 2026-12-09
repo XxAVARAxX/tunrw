@@ -411,6 +411,14 @@
     });
   }
   function alert_(e) { var m = $("#memberMsg"); if (m) m.textContent = errText(e); }
+  var memLimit = 12, memMore = null;
+  function updMore(total) {
+    var g = $("#memberList");
+    if (!memMore) { memMore = h("button", { class: "btn btn-ghost", type: "button", style: "margin:22px auto 0;display:none" }); memMore.addEventListener("click", function () { memLimit += 12; renderMembers(); }); g.after(memMore); }
+    var left = total - memLimit;
+    memMore.style.display = left > 0 ? "block" : "none";
+    memMore.textContent = "View more (" + left + " more)";
+  }
   function renderMembers() {
     var g = $("#memberList"); g.replaceChildren();
     var pend = state.members.filter(function (m) { return m.role === "pending"; }).length;
@@ -419,8 +427,10 @@
     var order = { pending: 0, team: 1, visitor: 2, admin: 3, rejected: 4 };
     var qs = $("#memberSearch"), q = qs ? qs.value.trim().toLowerCase() : "";
     var list = state.members.filter(function (m) { return !q || ((m.full_name || "") + " " + (m.email || "") + " " + (m.phone || "")).toLowerCase().indexOf(q) > -1; });
-    if (q && !list.length) { g.append(h("div", { class: "empty", text: "No member found." })); return; }
-    list.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); }).forEach(function (m) {
+    if (q && !list.length) { g.append(h("div", { class: "empty", text: "No member found." })); updMore(0); return; }
+    var sorted = list.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); });
+    updMore(sorted.length);
+    sorted.slice(0, memLimit).forEach(function (m) {
       var mine = state.session && m.id === state.session.user.id;
       var actions = h("div", { class: "member-actions" });
       if (!mine && m.role !== "admin") {
@@ -634,7 +644,7 @@
     return Promise.resolve().then(function () { return img ? upload(img, "merch") : null; })
       .then(function (u) { row.image_url = u; return sb.from("merch").insert(row); }).then(must);
   });
-  var ms = $("#memberSearch"); if (ms) ms.addEventListener("input", renderMembers);
+  var ms = $("#memberSearch"); if (ms) ms.addEventListener("input", function () { memLimit = 12; renderMembers(); });
   wire("#epForm", "#eMsg", function () {
     var link = $("#eLink").value.trim(), img = $("#eImage").files[0];
     if (link && !httpsOnly(link)) throw { message: "The link must start with https://" };
