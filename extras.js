@@ -196,6 +196,7 @@
     "You already answered this form.": "Du hast dieses Formular bereits beantwortet.", "Answer again": "Erneut antworten",
     "Please answer: ": "Bitte beantworten: ", "Responses": "Antworten", "No responses yet.": "Noch keine Antworten.", "Reading the form…": "Formular wird gelesen…",
     "Could not read the form.": "Das Formular konnte nicht gelesen werden.", "Choose…": "Auswählen…", "Could not load the form.": "Das Formular konnte nicht geladen werden.",
+    "Everyone": "Alle", "Role": "Rolle", "Role (who gets the message)": "Rolle (wer die Nachricht bekommt)", "Media": "Medien", "President": "Pr\u00e4sident", "Treasurer": "Schatzmeister", "Sponsor": "Sponsoring", "Team leader (meetings for own role)": "Teamleiter (Meetings f\u00fcr die eigene Rolle)", "Only team page editors can post info.": "Nur Team-Seiten-Editoren d\u00fcrfen Infos posten.", "You can only post meetings for your own role.": "Du kannst nur Meetings f\u00fcr deine eigene Rolle posten.",
     "Required": "Pflichtfeld", "Your answer": "Deine Antwort", "Member": "Mitglied", "Email confirmed ✓": "E-Mail bestätigt ✓"
   };
   var DEP = [
