@@ -567,7 +567,7 @@
     }).then(function (r) {
       if (r.error) { m.textContent = r.error.message; return; }
       $("#signupForm").reset();
-      m.textContent = "Account created. Check your email to confirm it, then log in. The TunRW admin will approve your account.";
+      m.textContent = "Account created. You are a Visitor now. Check your email to confirm it if asked, then log in.";
     });
   });
 
