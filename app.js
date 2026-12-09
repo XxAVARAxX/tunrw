@@ -3,6 +3,7 @@
   var CFG = window.TUNRW_CONFIG || {};
   var configured = !!(CFG.supabaseUrl && CFG.supabaseKey && String(CFG.supabaseUrl).indexOf("YOUR") < 0 && window.supabase);
   var sb = configured ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
+  window.TUNRW_SB = sb;
   var $ = function (s) { return document.querySelector(s); };
   var SIGNUP = "https://l.instagram.com/?u=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLScoJC615em3C7VC911gsHPzwxYhgztD2-uTR5A4e-uBlE1sxw%2Fviewform%3Fusp%3Dheader%26utm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio&e=AUAb2nIJ0bqP0zi9CIH25gdIXgqyR5uy8Gct2S6HgjcobUomRgPkZjQj7596y1INMh7k406C9Ash4ekAchAS_0tU7qjewjbqvR07X3BOrgxvz85FiV6k9Fs125a3Wh-T42QMoXyu6gEf2DSzmU70nXk";
 
@@ -17,6 +18,7 @@
       var v = a[k];
       if (k === "class") e.className = v;
       else if (k === "text") e.textContent = v;
+      else if (k === "md") e.append(window.TUNRW_MD ? window.TUNRW_MD(v) : document.createTextNode(String(v || "")));
       else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), v);
       else if (v !== false && v != null) e.setAttribute(k, v);
     });
@@ -28,7 +30,7 @@
   function fmtDate(s) {
     if (!s) return "";
     var d = new Date(s + "T00:00:00"); if (isNaN(d)) return "";
-    return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    return d.toLocaleDateString(window.TUNRW_LANG === "de" ? "de-DE" : "en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   }
   function role() { return state.profile ? state.profile.role : null; }
   function isAdmin() { return role() === "admin"; }
@@ -269,7 +271,7 @@
       h("div", null, h("span", { class: "pill pill-" + kind, text: kind === "info" ? "Info" : kind })),
       h("h3", { text: p.title || "" }),
       meta ? h("p", { class: "meta", text: meta }) : null,
-      p.body ? h("p", { class: "body", text: p.body }) : null,
+      p.body ? h("div", { class: "body md", md: p.body }) : null,
       link ? h("div", null, h("a", { class: "btn btn-red btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: "View on Instagram" })) : null,
       canHome() ? rowActions("posts", p) : null
     );
@@ -306,7 +308,7 @@
       var card = h("div", { class: "card", "data-dyn": "1" },
         sp.image_url === "builtin:aok" ? h("div", { class: "spons-logo" }, aokSvg()) : (logo ? h("div", { class: "spons-logo" }, h("img", { src: logo, alt: sp.name || "Sponsor logo", loading: "lazy" })) : null),
         h("h3", { text: sp.name || "" }),
-        sp.body ? h("p", { style: "margin-top:8px;white-space:pre-line;overflow-wrap:anywhere", text: sp.body }) : null,
+        sp.body ? h("div", { class: "md", style: "margin-top:8px;overflow-wrap:anywhere", md: sp.body }) : null,
         link ? h("p", { style: "margin-top:12px" }, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", style: "font-weight:600;overflow-wrap:anywhere", text: link.replace(/^https:\/\//, "").replace(/\/$/, "") })) : null,
         canSponsors() ? h("div", { style: "margin-top:12px" }, rowActions("sponsors", sp)) : null
       );
@@ -329,7 +331,7 @@
       grid.append(h("div", { class: "card item" },
         photo,
         h("h3", { text: m.name || "" }),
-        m.body ? h("p", { style: "white-space:pre-line;overflow-wrap:anywhere", text: m.body }) : null,
+        m.body ? h("div", { class: "md", style: "overflow-wrap:anywhere", md: m.body }) : null,
         m.price ? h("p", { style: "font-weight:700", text: m.price }) : null,
         h("a", { class: "btn btn-red", target: "_blank", rel: "noopener noreferrer", href: "https://wa.me/4917624609121?text=" + encodeURIComponent(msg), text: "Order on WhatsApp" }),
         canMerch() && state.merchReady ? rowActions("merch", m) : null));
@@ -346,7 +348,7 @@
         img ? (function () { var ei = h("img", { src: img, alt: e.title || "Episode", loading: "lazy" }); applyPos(ei, e.image_pos); return ei; })() : null,
         e.when_date ? h("p", { class: "meta", text: fmtDate(e.when_date) }) : null,
         h("h3", { text: e.title || "" }),
-        e.body ? h("p", { class: "body", text: e.body }) : null,
+        e.body ? h("div", { class: "body md", md: e.body }) : null,
         link ? h("a", { class: "btn btn-yel btn-sm", href: link, target: "_blank", rel: "noopener noreferrer", text: /youtu/i.test(link) ? "Watch on YouTube" : "Listen" }) : null,
         canEps() ? rowActions("episodes", e) : null
       ));
@@ -382,7 +384,8 @@
       h("div", { class: "dlg-form" },
         h("h2", { style: "margin:0;overflow-wrap:anywhere", text: x.title || "" }),
         info,
-        x.body ? h("p", { style: "white-space:pre-line;overflow-wrap:anywhere;margin:0", class: "body" }, linkify(x.body)) : null));
+        x.body ? h("div", { class: "body md", style: "overflow-wrap:anywhere;margin:0", md: x.body }) : null,
+        window.TUNRW_FORM ? window.TUNRW_FORM(x) : null));
     d.addEventListener("click", function (e) { if (e.target === d) { d.close(); d.remove(); } });
     document.body.append(d);
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
@@ -420,7 +423,7 @@
         h("div", null, h("span", { class: "pill " + (isPast ? "pill-photo" : "pill-event"), text: isPast ? "Past" : "Meeting" })),
         h("h3", { text: m.title || "" }),
         meta ? h("p", { class: "meta", style: "overflow-wrap:anywhere", text: meta }) : null,
-        m.body ? h("p", { class: "body", style: CLAMP, text: m.body }) : null,
+        m.body ? h("p", { class: "body", style: CLAMP, text: window.TUNRW_MDTEXT ? window.TUNRW_MDTEXT(m.body) : m.body }) : null,
         canTeamPage() ? rowActions("team_items", m) : null
       )));
     });
@@ -429,7 +432,7 @@
       ig.append(teamCard(x, "cursor:pointer", h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill pill-info", text: "Info" })),
         h("h3", { text: x.title || "" }),
-        x.body ? h("p", { class: "body", style: CLAMP, text: x.body }) : null,
+        x.body ? h("p", { class: "body", style: CLAMP, text: window.TUNRW_MDTEXT ? window.TUNRW_MDTEXT(x.body) : x.body }) : null,
         canTeamPage() ? rowActions("team_items", x) : null
       )));
     });
@@ -721,7 +724,9 @@
   });
   wire("#teamForm", "#tMsg", function () {
     var row = { kind: $("#tKind").value, title: $("#tTitle").value.trim(), body: $("#tBody").value.trim(), when_date: $("#tDate").value || null, time_text: $("#tTime").value || null, place: $("#tPlace").value.trim() || null };
-    return sb.from("team_items").insert(row).then(must).then(function () { if (row.kind === "meeting") notifyTeam(row); });
+    var fu = ($("#tFormUrl") || {}).value;
+    var pre = (fu && fu.trim() && row.kind === "info" && window.TUNRW_MAKEFORM) ? window.TUNRW_MAKEFORM(fu.trim()) : Promise.resolve(null);
+    return pre.then(function (fid) { if (fid) row.form_id = fid; return sb.from("team_items").insert(row); }).then(must).then(function () { if (row.kind === "meeting") notifyTeam(row); });
   });
 
   /* ---------- show password, forgot password ---------- */
