@@ -299,6 +299,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
       <a href="#merch" data-nav="merch">Merch</a>
       <a href="#sponsors" data-nav="sponsors">Sponsors</a>
       <a href="#team" data-nav="team">Team</a>
+      <a href="#inventory" data-nav="inventory" id="navInventory" hidden>Inventory</a>
       <a href="#members" data-nav="members" id="navMembers" hidden>Members <span class="badge" id="pendBadge" hidden></span></a>
     </nav>
     <div class="actions">
@@ -383,6 +384,9 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
         <p class="big">TunRW is a student community in Aachen. We bring people together, share useful information for life and study in Germany, and make the Nawarni podcast.</p>
       </div>
       <div class="does">
+        <div><b>RWTH Association (but not exclusive)</b><span>Students from FH, language schools, Azubis and Alumnis are also welcome.</span></div>
+        <div><b>Founded in 2014</b><span>It has faced a lot of challenges and overcome many barriers.</span></div>
+        <div><b>Reborn in 2022</b><span>We're stronger and more motivated with new goals.</span></div>
         <div><b>Events</b><span>Meetups and gatherings in Aachen, posted on this page.</span></div>
         <div><b>Information</b><span>News and tips for current and new students.</span></div>
         <div><b>Nawarni</b><span>Our podcast for students in Aachen and students coming to Germany.</span></div>
@@ -545,6 +549,29 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
   </div>
 </section>
 <!-- MEMBERS -->
+<section data-route="inventory" id="p-inventory" hidden>
+  <div class="wrap page-head">
+    <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Inventory</h1></div>
+    <p>Things the team took home after events, like bags and decorations.</p>
+  </div>
+  <div class="sec wrap" style="padding-top:28px">
+    <p class="muted" id="invLocked">Inventory is for team members only.</p>
+    <div id="invOpen" hidden>
+      <details class="composer" id="invComposer">
+        <summary>Add an item (team members only)</summary>
+        <form id="invForm">
+          <label for="invTitle">Item name<input id="invTitle" type="text" maxlength="120" required></label>
+          <label for="invBody">Details (optional)<textarea id="invBody" maxlength="1000"></textarea></label>
+          <label for="invImage">Photo<input id="invImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+          <div><button class="btn btn-red" type="submit">Post item</button></div>
+          <p class="form-msg" id="invMsg" role="status"></p>
+        </form>
+      </details>
+      <div id="invGrid"></div>
+    </div>
+  </div>
+</section>
+
 <section data-route="members" id="p-members" hidden>
   <div class="wrap page-head">
     <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Members</h1></div>
@@ -597,7 +624,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="config.js"></script>
-<script src="extras.js?v=9"></script>
-<script src="app.js?v=4"></script>
+<script src="extras.js?v=10"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
