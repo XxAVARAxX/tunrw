@@ -71,7 +71,7 @@
   }
   var EDIT = {
     posts: { image: true, def: "orig", fields: [["kind", "select", "Type", [["event", "Event"], ["info", "Information"], ["photo", "Photo"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["place", "text", "Place"], ["body", "textarea", "Text"], ["link", "url", "Instagram link (https)"]] },
-    photos: { image: true, def: "tall", fields: [["title", "text", "Caption"]] },
+    photos: { image: true, def: "tall", fields: [["title", "text", "Caption (optional)", true]] },
     episodes: { image: true, def: "wide", fields: [["title", "text", "Title"], ["when_date", "date", "Date"], ["body", "textarea", "Text"], ["link", "url", "Link (https)"]] },
     sponsors: { image: true, nopos: true, fields: [["name", "text", "Sponsor name"], ["body", "textarea", "About the sponsor"], ["link", "url", "Website (https)"]] },
     team_items: { image: false, fields: [["kind", "select", "Type", [["meeting", "Meeting"], ["info", "Info"]]], ["title", "text", "Title"], ["when_date", "date", "Date"], ["time_text", "time", "Time"], ["place", "text", "Place"], ["body", "textarea", "Text"]] }
@@ -113,9 +113,9 @@
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var upd2 = {};
-      cfg.fields.forEach(function (f) { var v = inputs[f[0]].value.trim(); upd2[f[0]] = (v === "" && f[0] !== "title" && f[0] !== "name" && f[0] !== "kind") ? null : v; });
+      cfg.fields.forEach(function (f) { var v = inputs[f[0]].value.trim(); upd2[f[0]] = (v === "" && (f[3] || (f[0] !== "title" && f[0] !== "name" && f[0] !== "kind"))) ? null : v; });
       if (upd2.link && !httpsOnly(upd2.link)) { msg.textContent = "The link must start with https://"; return; }
-      if (("title" in upd2 && !upd2.title) || ("name" in upd2 && !upd2.name)) { msg.textContent = "Title is required."; return; }
+      if ((("title" in upd2) && !upd2.title && !cfg.fields.some(function (f) { return f[0] === "title" && f[3]; })) || ("name" in upd2 && !upd2.name)) { msg.textContent = "Title is required."; return; }
       msg.textContent = "Saving…"; save.disabled = true;
       Promise.resolve().then(function () { return cfg.image && fileEl.files[0] ? upload(fileEl.files[0], table) : null; })
         .then(function (u) {
@@ -534,12 +534,12 @@
   });
 
   /* ---------- admin forms ---------- */
-  /* big photos are resized in the browser (sharp, max 2400 px) so they stay light and clean */
+  /* big photos are resized in the browser (sharp, max 1400 px) so they stay light and clean */
   function prepImage(file) {
-    var big = file.size > 1500000;
+    var big = file.size > 600000;
     if (!file.type || file.type.indexOf("image/") !== 0 || /gif|svg/.test(file.type) || !window.createImageBitmap) return Promise.resolve(file);
     return createImageBitmap(file).then(function (bmp) {
-      var MAX = 2400, sc = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      var MAX = 1400, sc = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
       if (sc === 1 && !big) return file;
       var w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
       var cur = bmp, cw = bmp.width, ch = bmp.height;
@@ -556,7 +556,7 @@
         out.toBlob(function (b) {
           if (!b || b.size >= file.size) return res(file);
           res(new File([b], file.name.replace(/\.[^.]+$/, "") + (png ? ".png" : ".jpg"), { type: png ? "image/png" : "image/jpeg" }));
-        }, png ? "image/png" : "image/jpeg", 0.92);
+        }, png ? "image/png" : "image/jpeg", 0.9);
       });
     }).catch(function () { return file; });
   }
