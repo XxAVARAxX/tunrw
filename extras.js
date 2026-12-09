@@ -29,7 +29,7 @@
     var last = 0, m;
     INL.lastIndex = 0;
     while ((m = INL.exec(text))) {
-      var s = m[0];
+      var s = m[0], end = INL.lastIndex;
       if (m.index > last) parent.append(text.slice(last, m.index));
       if (m[1]) parent.append(el("code", { class: "md-code", text: s.slice(1, -1) }));
       else if (m[2] || m[3]) { var b = el("strong"); inline(s.slice(2, -2), b); parent.append(b); }
@@ -38,7 +38,7 @@
       else if (m[6]) {
         var url = s.replace(/[.,;:!?)]+$/, "");
         parent.append(linkEl(url, url));
-        INL.lastIndex = m.index + url.length; s = url;
+        end = m.index + url.length;
       }
       else if (m[7]) { var i = el("em"); inline(s.slice(1, -1), i); parent.append(i); }
       else if (m[8]) {
@@ -47,7 +47,7 @@
         if (lead) parent.append(lead);
         var i2 = el("em"); inline(core.slice(1, -1), i2); parent.append(i2);
       }
-      last = INL.lastIndex;
+      INL.lastIndex = end; last = end;
     }
     if (last < text.length) parent.append(text.slice(last));
   }
