@@ -34,8 +34,8 @@
   }
   function role() { return state.profile ? state.profile.role : null; }
   function isAdmin() { return role() === "admin"; }
-  var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"]];
-  var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; });
+  var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"], ["board", "Board"]];
+  var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; }); TEAM_LABEL.ga = "GA";
   function myTeams() { return (state.profile && state.profile.teams) || []; }
   var ACCESS = [["home", "Home posts and photos"], ["episodes", "Nawarni episodes"], ["team", "Team page"], ["sponsors", "Sponsors page"], ["merch", "Merch page"], ["members", "Manage members"], ["leader", "Team leader (meetings for own role)"]];
   function myAccess() { return (state.profile && state.profile.post_access) || []; }
@@ -46,8 +46,8 @@
   function canSponsors() { return hasAccess("sponsors"); }
   function canMerch() { return hasAccess("merch"); }
   function canManage() { return hasAccess("members"); }
-  var MEET_ROLES = ["events", "hr", "media", "nawarni"];
-  function meetFull() { return canTeamPage() || (role() === "team" && myTeams().indexOf("hr") > -1); }
+  var MEET_ROLES = ["events", "hr", "media", "nawarni", "board", "sponsor"];
+  function meetFull() { return canTeamPage() || (role() === "team" && (myTeams().indexOf("hr") > -1 || myTeams().indexOf("board") > -1)); }
   function canMeetFor(t) { if (meetFull()) return true; return role() === "team" && hasAccess("leader") && !!t && myTeams().indexOf(t) > -1; }
   function meetRoles() { if (meetFull()) return MEET_ROLES.slice(); return (role() === "team" && hasAccess("leader")) ? MEET_ROLES.filter(function (r) { return myTeams().indexOf(r) > -1; }) : []; }
   function fillMeetForm() {
@@ -431,7 +431,21 @@
     if (!state.teamReady) { sg.append(h("div", { class: "empty", text: "Loading…" })); return; }
     var today = new Date().toISOString().slice(0, 10);
     var meets = state.team.filter(function (x) { return x.kind === "meeting"; });
-    var infos = state.team.filter(function (x) { return x.kind !== "meeting"; });
+    var infosAll = state.team.filter(function (x) { return x.kind !== "meeting"; });
+    var oldChips = $("#infoTeams"); if (oldChips) oldChips.remove();
+    var tk = []; infosAll.forEach(function (x) { if (x.team && tk.indexOf(x.team) < 0) tk.push(x.team); });
+    if (state.infoTeam && tk.indexOf(state.infoTeam) < 0) state.infoTeam = null;
+    if (tk.length > 1) {
+      var chips = h("div", { id: "infoTeams", style: "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px" });
+      [[null, "All teams"]].concat(tk.map(function (k) { return [k, TEAM_LABEL[k] || k]; })).forEach(function (c) {
+        var on = (state.infoTeam || null) === c[0];
+        var b = h("button", { type: "button", class: "btn" + (on ? " btn-red" : ""), text: c[1] });
+        b.addEventListener("click", function () { state.infoTeam = c[0]; renderTeam(); });
+        chips.append(b);
+      });
+      ig.parentNode.insertBefore(chips, ig);
+    }
+    var infos = infosAll.filter(function (x) { return !state.infoTeam || x.team === state.infoTeam; });
     var up = meets.filter(function (x) { return !x.when_date || x.when_date >= today; }).sort(function (a, b) { return (a.when_date || "9") < (b.when_date || "9") ? -1 : 1; });
     var past = meets.filter(function (x) { return x.when_date && x.when_date < today; }).sort(function (a, b) { return a.when_date < b.when_date ? 1 : -1; });
     if (!meets.length) sg.append(h("div", { class: "empty", text: "No meetings scheduled yet." }));
@@ -449,7 +463,7 @@
     if (!infos.length) ig.append(h("div", { class: "empty", text: "No team info yet." }));
     infos.forEach(function (x) {
       ig.append(teamCard(x, "cursor:pointer", h("div", { class: "pad" },
-        h("div", null, h("span", { class: "pill pill-info", text: "Info" })),
+        h("div", null, h("span", { class: "pill pill-info", text: "Info" }), x.team ? h("span", { class: "pill pill-event", style: "margin-left:6px", text: TEAM_LABEL[x.team] || x.team }) : null),
         h("h3", { text: x.title || "" }),
         x.body ? h("p", { class: "body", style: CLAMP, text: window.TUNRW_MDTEXT ? window.TUNRW_MDTEXT(x.body) : x.body }) : null,
         canTeamPage() ? rowActions("team_items", x) : null
@@ -746,8 +760,9 @@
     if (row.kind === "meeting") row.team = ($("#tTeam") || {}).value || null;
     if (row.kind === "info" && !canTeamPage()) throw new Error("Only team page editors can post info.");
     if (row.kind === "meeting" && !canMeetFor(row.team)) throw new Error("You can only post meetings for your own role.");
+    if (row.kind === "info") row.team = ($("#tFormTeam") || {}).value || null;
     var fu = ($("#tFormUrl") || {}).value;
-    var pre = (fu && fu.trim() && row.kind === "info" && window.TUNRW_MAKEFORM) ? window.TUNRW_MAKEFORM(fu.trim()) : Promise.resolve(null);
+    var pre = (fu && fu.trim() && row.kind === "info" && window.TUNRW_MAKEFORM) ? window.TUNRW_MAKEFORM(fu.trim(), row.team) : Promise.resolve(null);
     return pre.then(function (fid) { if (fid) row.form_id = fid; return sb.from("team_items").insert(row); }).then(must).then(function () { if (row.kind === "meeting") notifyTeam(row); });
   });
 
