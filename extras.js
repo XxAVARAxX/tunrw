@@ -407,7 +407,21 @@
     var box = el("div", { id: "tFormBox", style: "display:grid;gap:12px" }, lab, lab2, el("div", null, all), msg);
     f.insertBefore(box, submitRow);
     var kind = document.getElementById("tKind");
-    function sync() { box.hidden = !(kind && kind.value === "info"); }
+    var plain = ["tDate", "tTime", "tPlace", "tTitle", "tBody"];
+    function wrapOf(id) { var e = document.getElementById(id); return e && (e.closest("label") || e.parentElement); }
+    function fillUrl() {
+      var p = PROTOCOLS.filter(function (x) { return x[0] === sel.value; })[0];
+      inp.value = p ? p[1] : "";
+      var ti = document.getElementById("tTitle"); if (ti) ti.value = p ? "Protocol " + tname(p[0]) : "";
+    }
+    sel.addEventListener("change", fillUrl);
+    function sync() {
+      var info = !!(kind && kind.value === "info");
+      box.hidden = !info; lab.hidden = true;
+      plain.forEach(function (id) { var w = wrapOf(id); if (w) w.hidden = info; var e = document.getElementById(id); if (e) e.required = !info && id === "tTitle"; });
+      document.querySelectorAll("#teamForm .md-hint, #teamForm .hint").forEach(function (h) { h.hidden = info; });
+      if (info) fillUrl();
+    }
     if (kind) kind.addEventListener("change", sync);
     sync();
     f.addEventListener("reset", function () { setTimeout(sync, 0); });
