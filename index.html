@@ -455,23 +455,18 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
     <p>Hats, T-shirts and hoodies with the TunRW logo. Message us to ask about sizes and prices.</p>
   </div>
   <div class="sec wrap" style="padding-top:28px">
-    <div class="grid">
-      <div class="card item">
-        <div class="merch-photo"><img src="assets/hat.jpg" alt="TunRW cap" loading="lazy"></div>
-        <h3>Hat</h3><p>TunRW cap.</p>
-        <a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20I%20want%20to%20order%20a%20hat.">Order on WhatsApp</a>
-      </div>
-      <div class="card item">
-        <div class="merch-photo"><img src="assets/tshirt.jpg" alt="TunRW T-shirt" loading="lazy"></div>
-        <h3>T-shirt</h3><p>TunRW tee.</p>
-        <a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20I%20want%20to%20order%20a%20T-shirt.">Order on WhatsApp</a>
-      </div>
-      <div class="card item">
-        <div class="merch-photo"><img src="assets/hoodie.jpg" alt="TunRW hoodie" loading="lazy"></div>
-        <h3>Hoodie</h3><p>TunRW hoodie.</p>
-        <a class="btn btn-red" target="_blank" rel="noopener noreferrer" href="https://wa.me/4917624609121?text=Hi%20TunRW%2C%20I%20want%20to%20order%20a%20hoodie.">Order on WhatsApp</a>
-      </div>
-    </div>
+    <details class="composer" id="merchComposer" hidden>
+      <summary>Add merch (only you see this)</summary>
+      <form id="merchForm">
+        <label for="mName">Name<input id="mName" type="text" maxlength="120" required></label>
+        <label for="mBody">Description (optional)<textarea id="mBody" maxlength="1000"></textarea></label>
+        <label for="mPrice">Price (optional, for example 25 EUR)<input id="mPrice" type="text" maxlength="40"></label>
+        <label for="mImage">Photo<input id="mImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <div><button class="btn btn-red" type="submit">Add merch</button></div>
+        <p class="form-msg" id="mMsg" role="status"></p>
+      </form>
+    </details>
+    <div class="grid" id="merchGrid"></div>
     <p class="muted" style="margin-top:20px">Orders: <span style="user-select:all;font-weight:600">+49 176 24609121</span> or Instagram <a href="https://www.instagram.com/tunrw" target="_blank" rel="noopener noreferrer" style="font-weight:600">@tunrw</a>.</p>
   </div>
 </section>
