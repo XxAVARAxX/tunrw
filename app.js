@@ -587,6 +587,7 @@
     if (u && state.profile) {
       var who = state.profile.full_name || u.email;
       var label = { pending: "Waiting for approval", visitor: "Visitor", team: "Team member", admin: "Admin", rejected: "Access declined" }[role()] || role();
+      if (role() === "team" && hasAccess("leader")) label = "Team leader";
       txt.textContent = "Signed in as " + who + " · " + label + (myTeams().length ? " · " + myTeams().map(function (t) { return TEAM_LABEL[t] || t; }).join(", ") : "");
       bar.hidden = false;
     } else bar.hidden = true;
