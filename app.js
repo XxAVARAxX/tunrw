@@ -507,14 +507,32 @@
       }
       var det = null;
       if (chips || acc || actions.childNodes.length) {
-        det = h("details", { style: "margin-top:10px" }, h("summary", { style: "cursor:pointer;font-weight:700;padding:6px 0", text: "Roles and access" }),
+        var body = h("div", { class: "mbody", style: "overflow:hidden" },
           chips ? h("p", { class: "meta", text: "Roles (titles only, a person can have several):" }) : null,
           chips,
           acc ? h("p", { class: "meta", text: "Allowed to post or edit (red = allowed, off by default):" }) : null,
           acc,
           actions);
-        if (memOpen[m.id]) det.open = true;
-        det.addEventListener("toggle", function () { memOpen[m.id] = det.open; });
+        var sum = h("summary", { class: "msum" }, h("span", { class: "arr", "aria-hidden": "true" }), h("span", { text: "Roles and access" }));
+        det = h("details", { class: "mdet", style: "margin-top:10px" }, sum, body);
+        if (memOpen[m.id]) { det.open = true; det.dataset.open = "1"; }
+        (function (det, body, sum, id) {
+          sum.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            if (det._anim) det._anim.cancel();
+            var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (!det.open) {
+              det.open = true; det.dataset.open = "1"; memOpen[id] = true;
+              if (!reduce) det._anim = body.animate([{ height: "0px", opacity: 0 }, { height: body.scrollHeight + "px", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.22,.8,.3,1)" });
+            } else {
+              det.dataset.open = "0"; memOpen[id] = false;
+              if (reduce) { det.open = false; return; }
+              var a = body.animate([{ height: body.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+              det._anim = a;
+              a.onfinish = function () { det.open = false; a.cancel(); };
+            }
+          });
+        })(det, body, sum, m.id);
       }
       g.append(h("article", { class: "post" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
