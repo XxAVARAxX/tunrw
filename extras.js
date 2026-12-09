@@ -146,8 +146,8 @@
     "Sponsor name": "Name des Sponsors", "About the sponsor": "Über den Sponsor", "Website (https, optional)": "Webseite (https, optional)", "Logo": "Logo", "Add sponsor": "Sponsor hinzufügen",
     "Your logo here": "Dein Logo hier", "Want to support TunRW? Get in touch and we will add you to this page.": "Du möchtest TunRW unterstützen? Melde dich bei uns und wir nehmen dich auf diese Seite auf.",
     "Become a sponsor": "Sponsor werden", "Contact": "Kontakt", "Phone": "Telefon", "Call": "Anrufen",
-    "Team members only": "Nur für Teammitglieder", "Add a meeting or team info (only you see this)": "Meeting oder Team-Info hinzufügen (nur für dich sichtbar)",
-    "Meeting (schedule)": "Meeting (Termin)", "Team info": "Team-Info", "Date (for meetings)": "Datum (für Meetings)", "Time": "Uhrzeit",
+    "Team members only": "Nur für Teammitglieder", "Add a meeting or team protocol (only you see this)": "Meeting oder Team-Protokoll hinzufügen (nur für dich sichtbar)",
+    "Meeting (schedule)": "Meeting (Termin)", "Team protocols": "Team-Protokolle", "Date (for meetings)": "Datum (für Meetings)", "Time": "Uhrzeit",
     "Place or link": "Ort oder Link", "Details": "Details", "Meeting schedule": "Terminplan",
     "New accounts wait here. Approve each one as Team or Visitor, or reject it.": "Neue Konten warten hier. Genehmige jedes als Team oder Besucher oder lehne es ab.",
     "Close": "Schließen", "Password": "Passwort", "Full name": "Vollständiger Name", "Phone number": "Telefonnummer",
@@ -174,7 +174,7 @@
     "Log in with your approved team account to see this page.": "Melde dich mit deinem freigegebenen Team-Konto an, um diese Seite zu sehen.",
     "Your account is waiting for approval from the TunRW admin.": "Dein Konto wartet auf die Freigabe durch den TunRW-Admin.",
     "Your account does not have team access. Ask the TunRW admin.": "Dein Konto hat keinen Team-Zugriff. Frage den TunRW-Admin.",
-    "Loading…": "Laden…", "No meetings scheduled yet.": "Noch keine Meetings geplant.", "No team info yet.": "Noch keine Team-Infos.",
+    "Loading…": "Laden…", "No meetings scheduled yet.": "Noch keine Meetings geplant.", "No team protocols yet.": "Noch keine Team-Protokolle.",
     "No accounts yet.": "Noch keine Konten.", "No member found.": "Kein Mitglied gefunden.", "Visitor": "Besucher", "Reject": "Ablehnen",
     "Roles (titles only, a person can have several):": "Rollen (nur Titel, mehrere möglich):", "Allowed to post or edit (red = allowed, off by default):": "Darf posten oder bearbeiten (rot = erlaubt, standardmäßig aus):",
     "Roles and access": "Rollen und Zugriff", "No name": "Kein Name", "Waiting for approval": "Wartet auf Freigabe", "Team member": "Teammitglied", "Admin": "Admin",
@@ -454,14 +454,14 @@
     box.append(el("strong", { text: q.title + (q.required ? " *" : "") }));
     if (q.help) box.append(el("small", { text: q.help }));
     var get, empty;
-    var useRoster = !!q.roster;
+    var useRoster = q.roster && ctx.roster && ctx.roster.length;
     if (q.type === "grid") {
-      var names = useRoster ? uniq((ctx.roster || []).concat(init && typeof init === "object" ? Object.keys(init) : [])) : (q.rows || []);
+      var names = useRoster ? uniq(ctx.roster.concat(init && typeof init === "object" ? Object.keys(init) : [])) : (q.rows || []);
       var g = gridInput(q, names, init && typeof init === "object" ? init : null, idx);
       box.append(g.node); get = g.get; empty = g.empty;
     } else if (useRoster || q.type === "checkbox" || q.type === "choice") {
       var multi = useRoster || q.type === "checkbox";
-      var opts = useRoster ? uniq((ctx.roster || []).concat(Array.isArray(init) ? init : [])) : (q.options || []);
+      var opts = useRoster ? uniq(ctx.roster.concat(Array.isArray(init) ? init : [])) : (q.options || []);
       var wrap = el("div", { class: "optlist" }), ins = [];
       var cur = Array.isArray(init) ? init : (init ? [init] : []);
       opts.forEach(function (o) {
