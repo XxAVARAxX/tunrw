@@ -504,8 +504,25 @@
     if (!state.members.length) { g.append(h("div", { class: "empty", text: "No accounts yet." })); return; }
     var order = { pending: 0, team: 1, visitor: 2, admin: 3, rejected: 4 };
     var qs = $("#memberSearch"), q = qs ? qs.value.trim().toLowerCase() : "";
-    var list = state.members.filter(function (m) { return !q || ((m.full_name || "") + " " + (m.email || "") + " " + (m.phone || "")).toLowerCase().indexOf(q) > -1; });
-    if (q && !list.length) { g.append(h("div", { class: "empty", text: "No member found." })); updMore(0); return; }
+    if (!$("#memberFilters")) {
+      var fb = h("div", { id: "memberFilters", style: "display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px" });
+      var fr = h("select", { id: "memberRoleF", "aria-label": "Filter by status" });
+      [["", "All statuses"], ["pending", "Pending"], ["team", "Team"], ["visitor", "Visitor"], ["admin", "Admin"], ["rejected", "Declined"]].forEach(function (o) { fr.append(h("option", { value: o[0], text: o[1] })); });
+      var ft = h("select", { id: "memberTeamF", "aria-label": "Filter by team role" });
+      ft.append(h("option", { value: "", text: "All team roles" }));
+      TEAMS.forEach(function (o) { ft.append(h("option", { value: o[0], text: o[1] })); });
+      ft.append(h("option", { value: "__leader", text: "Team leaders" }));
+      [fr, ft].forEach(function (s) { s.addEventListener("change", function () { memLimit = 12; renderMembers(); }); fb.append(s); });
+      g.parentNode.insertBefore(fb, g);
+    }
+    var rf = ($("#memberRoleF") || {}).value || "", tf = ($("#memberTeamF") || {}).value || "";
+    var list = state.members.filter(function (m) {
+      if (rf && m.role !== rf) return false;
+      if (tf === "__leader") { if ((m.post_access || []).indexOf("leader") < 0) return false; }
+      else if (tf && (m.teams || []).indexOf(tf) < 0) return false;
+      return true;
+    }).filter(function (m) { return !q || ((m.full_name || "") + " " + (m.email || "") + " " + (m.phone || "")).toLowerCase().indexOf(q) > -1; });
+    if ((q || rf || tf) && !list.length) { g.append(h("div", { class: "empty", text: "No member found." })); updMore(0); return; }
     var sorted = list.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); });
     updMore(sorted.length);
     sorted.slice(0, memLimit).forEach(function (m) {
