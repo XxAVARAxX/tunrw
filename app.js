@@ -210,7 +210,7 @@
     });
     movePill();
     var t = scrollTo && document.getElementById(scrollTo);
-    if (t) goTo(t); else if (keep) { /* keep scroll position */ } else if (lenis) lenis.scrollTo(0, { immediate: true }); else window.scrollTo(0, 0);
+    if (keep) { /* keep scroll position */ } else if (t) goTo(t); else if (lenis) lenis.scrollTo(0, { immediate: true }); else window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", function () { route(); });
 
