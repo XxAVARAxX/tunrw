@@ -973,6 +973,8 @@ var memSort = "";
     sb.auth.getSession().then(function (r) { state.session = r.data ? r.data.session : null; refreshUser(); });
     sb.auth.onAuthStateChange(function (evt, session) {
       if (evt === "PASSWORD_RECOVERY") setTimeout(openRecovery, 300);
+      var nu = session && session.user && session.user.id, ou = state.session && state.session.user && state.session.user.id;
+      if (nu && ou && nu === ou && evt !== "USER_UPDATED" && evt !== "PASSWORD_RECOVERY") { state.session = session; return; }
       setTimeout(function () { state.session = session; refreshUser(); }, 0);
     });
   }
