@@ -688,40 +688,47 @@ var memSort = "";
           });
         })(det, body, sum, m.id);
       }
-      g.append(h("article", { class: "post" }, h("div", { class: "pad" },
+      g.append(h("article", { class: "post", style: "position:relative" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
         h("div", { style: "display:flex;align-items:center;gap:12px;margin:8px 0" }, m.avatar_url ? h("img", { src: m.avatar_url, alt: "", style: "width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none" }) : null, h("h3", { style: "margin:0", text: m.full_name || "No name" })),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
-        sinceRow(m),
+        h("p", { class: "meta", text: "Member since " + fmtDay(m.created_at) }),
         m.bio ? h("p", { class: "meta", text: m.bio }) : null,
         det
-      )));
+      ), canManage() ? memEditPill(m) : null));
     });
   }
-  function sinceRow(m) {
-    var p = h("p", { class: "meta" });
-    function show() {
-      p.replaceChildren("Member since " + fmtDay(m.created_at) + " ");
-      if (!canManage()) return;
-      p.append(h("button", { class: "link-btn", type: "button", text: "Edit", onclick: edit }));
-    }
-    function edit() {
-      var d = new Date(m.created_at), v = isNaN(d) ? "" : d.toISOString().slice(0, 10);
-      var inp = h("input", { type: "date", value: v, style: "padding:6px 8px;border-radius:8px" });
-      var msg = h("span", { class: "meta" });
-      var ok = h("button", { class: "link-btn", type: "button", text: "Save", onclick: function () {
-        if (!inp.value) return;
-        msg.textContent = "Saving…";
-        sb.rpc("set_member_since", { p_id: m.id, p_day: inp.value }).then(function (r) {
-          if (r.error) { msg.textContent = "Not allowed."; return; }
-          m.created_at = inp.value + "T12:00:00+00:00"; show();
-        });
-      } });
-      var no = h("button", { class: "link-btn", type: "button", text: "Cancel", onclick: show });
-      p.replaceChildren("Member since ", inp, " ", ok, " ", no, " ", msg);
-    }
-    show(); return p;
+  function memEditPill(m) {
+    return h("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Edit", style: "position:absolute;top:14px;right:14px;z-index:2", onclick: function () { openMemberEdit(m); } });
+  }
+  function openMemberEdit(m) {
+    var old = document.getElementById("memEditDlg"); if (old) old.remove();
+    var dlg2 = h("dialog", { id: "memEditDlg", "data-lenis-prevent": "", "aria-label": "Edit member" });
+    var form = h("form", { class: "dlg-form" }), msg = h("p", { class: "form-msg", role: "status" }), f = {};
+    function add(k, label, el, val) { el.value = val || ""; f[k] = el; form.append(h("label", null, label, el)); }
+    add("name", "Name", h("input", { type: "text", maxlength: "120" }), m.full_name);
+    add("email", "Email", h("input", { type: "email", maxlength: "200" }), m.email);
+    add("phone", "Phone", h("input", { type: "text", maxlength: "60" }), m.phone);
+    add("bio", "About", h("textarea", { maxlength: "1000" }), m.bio);
+    var d = new Date(m.created_at);
+    add("day", "Member since", h("input", { type: "date" }), isNaN(d) ? "" : d.toISOString().slice(0, 10));
+    var save = h("button", { class: "btn btn-red", type: "submit", text: "Save changes" });
+    var cancel = h("button", { class: "link-btn", type: "button", text: "Cancel", onclick: function () { dlg2.close(); dlg2.remove(); } });
+    form.append(h("div", { class: "member-actions" }, save, cancel), msg);
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var em = f.email.value.trim();
+      if (em && em.indexOf("@") < 1) { msg.textContent = "Enter a valid email."; return; }
+      msg.textContent = "Saving…"; save.disabled = true;
+      sb.rpc("set_member_details", { p_id: m.id, p_name: f.name.value, p_email: em, p_phone: f.phone.value, p_bio: f.bio.value, p_day: f.day.value || null }).then(function (r) {
+        if (r.error) { msg.textContent = "Not allowed."; save.disabled = false; return; }
+        dlg2.close(); dlg2.remove(); loadMembers();
+      });
+    });
+    dlg2.append(h("div", { class: "dlg-head" }, h("strong", { text: "Edit member" })), form);
+    document.body.append(dlg2);
+    if (typeof dlg2.showModal === "function") dlg2.showModal(); else dlg2.setAttribute("open", "");
   }
   function renderAuth() {
     var u = state.session ? state.session.user : null;
