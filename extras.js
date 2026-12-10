@@ -113,6 +113,8 @@
 
   /* ---------- German ---------- */
   var DE = {
+    "Get a reminder the day before our events, and news about TunRW. Free, and you can leave any time.": "Erhalte am Tag vorher eine Erinnerung an unsere Events und Neuigkeiten zu TunRW. Kostenlos, jederzeit abbestellbar.",
+    "Log in to subscribe": "Zum Abonnieren anmelden", "Unsubscribe": "Abbestellen",
     "Send a message": "Nachricht senden", "What do you want to send?": "Was möchtest du senden?", "Meeting alert to team members": "Meeting-Hinweis an Teammitglieder",
     "Title": "Titel", "Message": "Nachricht", "Date": "Datum", "Time": "Uhrzeit", "Place": "Ort", "Team": "Team", "All team members": "Alle Teammitglieder", "Send": "Senden", "Close": "Schließen",
     "Sent to": "Gesendet an", "No one to send to yet.": "Noch keine Empfänger.", "Please add a title.": "Bitte gib einen Titel ein.", "Not allowed.": "Nicht erlaubt.",
@@ -314,46 +316,65 @@
     var anchor = document.getElementById("contact");
     if (!anchor || !cfg.supabaseUrl || document.getElementById("newsletter")) return;
     var st = el("style", { "data-nt": "1" });
-    st.textContent = "#newsletter .nl{display:grid;gap:12px;max-width:560px}#newsletter .nl-row{display:flex;gap:8px;flex-wrap:wrap}#newsletter .nl-row input[type=email]{flex:1 1 220px;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit}#newsletter .nl label{display:flex;gap:8px;align-items:center;font-size:14px}#newsletter .nl small{color:var(--muted)}#newsletter .nl-msg{font-weight:600;min-height:1.2em}";
+    st.textContent = "#newsletter .nl{display:grid;gap:12px;max-width:560px;justify-items:start}#newsletter .nl-msg{font-weight:600;min-height:1.2em}";
     document.head.appendChild(st);
     var sec = el("div", { class: "sec wrap", id: "newsletter" });
     var head = el("div", { class: "sec-head" }); head.appendChild(el("h2", { text: T("Stay in the loop") })); sec.appendChild(head);
     var card = el("div", { class: "card" });
-    var f = el("form", { class: "nl", novalidate: "novalidate" });
-    f.appendChild(el("p", { text: T("Get a reminder the day before our events, and news about new ones. Free, and you can leave any time."), style: "margin:0" }));
-    var row = el("div", { class: "nl-row" });
-    var inp = el("input", { type: "email", name: "email", placeholder: T("Your email"), autocomplete: "email", required: "required", "aria-label": T("Your email") });
-    var btn = el("button", { type: "submit", class: "btn btn-red", text: T("Subscribe") });
-    row.appendChild(inp); row.appendChild(btn); f.appendChild(row);
-    function cb(name, label) {
-      var l = el("label"); var c = el("input", { type: "checkbox", name: name }); c.checked = true;
-      l.appendChild(c); l.appendChild(document.createTextNode(T(label))); f.appendChild(l); return c;
-    }
-    var ce = cb("events", "Event reminders"), cn = cb("news", "News about TunRW");
-    var msg = el("div", { class: "nl-msg", role: "status", "aria-live": "polite" }); f.appendChild(msg);
-    f.appendChild(el("small", { text: T("We only use your email for this newsletter. Every email has an unsubscribe link.") }));
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var v = inp.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { msg.textContent = T("Please enter a valid email."); return; }
-      if (!ce.checked && !cn.checked) { ce.checked = true; }
-      btn.disabled = true;
-      fetch(cfg.supabaseUrl + "/functions/v1/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey },
-        body: JSON.stringify({ email: v, events: ce.checked, news: cn.checked })
-      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
-        if (d && d.ok) { msg.textContent = T(d.state === "already" ? "You are already subscribed." : "Check your inbox and tap Confirm."); if (d.state !== "already") inp.value = ""; }
-        else msg.textContent = T(d && d.error === "email" ? "Please enter a valid email." : "Could not subscribe right now. Try again later.");
-      }).catch(function () { msg.textContent = T("Could not subscribe right now. Try again later."); }).then(function () { btn.disabled = false; });
-    });
-    card.appendChild(f); sec.appendChild(card);
-    anchor.parentNode.insertBefore(sec, anchor);
+    var body = el("div", { class: "nl", id: "nlBody" });
+    var flash = "";
     var m = /[?&]nl=(\w+)/.exec(location.search);
-    if (m) {
-      msg.textContent = T(m[1] === "ok" ? "You are subscribed. Thank you!" : m[1] === "bye" ? "You are unsubscribed." : "This link is not valid anymore.");
-      setTimeout(function () { sec.scrollIntoView({ behavior: "smooth", block: "center" }); }, 600);
+    if (m) flash = T(m[1] === "bye" ? "You are unsubscribed." : "This link is not valid anymore.");
+    card.appendChild(body); sec.appendChild(card);
+    anchor.parentNode.insertBefore(sec, anchor);
+    function call(token, on) {
+      return fetch(cfg.supabaseUrl + "/functions/v1/newsletter?a=me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey, Authorization: "Bearer " + token },
+        body: JSON.stringify({ on: on })
+      }).then(function (r) { return r.json().catch(function () { return {}; }); });
     }
+    function draw(session, subscribed, note) {
+      body.textContent = "";
+      body.appendChild(el("p", { text: T("Get a reminder the day before our events, and news about TunRW. Free, and you can leave any time."), style: "margin:0" }));
+      var msg = el("div", { class: "nl-msg", role: "status", "aria-live": "polite", text: note || "" });
+      var b;
+      if (!session) {
+        b = el("button", { type: "button", class: "btn btn-red", text: T("Log in to subscribe") });
+        b.addEventListener("click", function () {
+          var l = Array.prototype.slice.call(document.querySelectorAll("button,a")).filter(function (x) { return /^(Login|Anmelden)$/.test(x.textContent.trim()); })[0];
+          if (l) l.click();
+        });
+      } else {
+        b = el("button", { type: "button", class: subscribed ? "btn btn-ghost" : "btn btn-red", text: T(subscribed ? "Unsubscribe" : "Subscribe") });
+        b.addEventListener("click", function () {
+          b.disabled = true; msg.textContent = "...";
+          call(session.access_token, !subscribed).then(function (d) {
+            if (d && d.ok) draw(session, !!d.subscribed, T(d.subscribed ? "You are subscribed. Thank you!" : "You are unsubscribed."));
+            else { b.disabled = false; msg.textContent = T("Could not subscribe right now. Try again later."); }
+          }).catch(function () { b.disabled = false; msg.textContent = T("Could not subscribe right now. Try again later."); });
+        });
+        if (subscribed && !note) msg.textContent = T("You are subscribed. Thank you!");
+      }
+      body.appendChild(b); body.appendChild(msg);
+    }
+    function refresh() {
+      var sb = sbc(); if (!sb) return;
+      sb.auth.getSession().then(function (r) {
+        var s = r.data && r.data.session;
+        if (!s) { draw(null, false, flash); flash = ""; return; }
+        return call(s.access_token, null).then(function (d) { draw(s, !!(d && d.subscribed), flash); flash = ""; });
+      }).catch(function () { /* ignore */ });
+    }
+    draw(null, false, flash);
+    var tries = 0, h = setInterval(function () {
+      var sb = sbc();
+      if (sb) {
+        clearInterval(h);
+        refresh();
+        try { sb.auth.onAuthStateChange(function () { setTimeout(refresh, 400); }); } catch (e) { /* ignore */ }
+      } else if (++tries > 40) clearInterval(h);
+    }, 500);
   }
 
   /* ---------- HR send tool ---------- */
