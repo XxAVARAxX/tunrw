@@ -419,8 +419,9 @@
   function renderTeam() {
     fillMeetForm();
     var locked = $("#teamLocked"), open = $("#teamOpen");
-    locked.hidden = isTeam(); open.hidden = !isTeam();
-    if (!isTeam()) {
+    var pend = role() === "pending";
+    locked.hidden = isTeam() || pend; open.hidden = !(isTeam() || pend);
+    if (!isTeam() && !pend) {
       var txt, btn = $("#teamLoginBtn");
       if (!state.session) { txt = "Log in with your approved team account to see this page."; btn.hidden = false; btn.textContent = "Login"; }
       else if (role() === "pending") { txt = "Your account is waiting for approval from the TunRW admin."; btn.hidden = true; }
@@ -431,8 +432,9 @@
     var sg = $("#teamSched"), ig = $("#teamInfo"); sg.replaceChildren(); ig.replaceChildren();
     if (!state.teamReady) { sg.append(h("div", { class: "empty", text: "Loading…" })); return; }
     var today = new Date().toISOString().slice(0, 10);
-    var meets = state.team.filter(function (x) { return x.kind === "meeting"; });
-    var infosAll = state.team.filter(function (x) { return x.kind !== "meeting"; });
+    var meets = state.team.filter(function (x) { return x.kind === "meeting" && (!pend || x.team === "ga" || (x.team && myTeams().indexOf(x.team) > -1)); });
+    var infosAll = pend ? [] : state.team.filter(function (x) { return x.kind !== "meeting"; });
+    ig.hidden = pend; if (ig.previousElementSibling) ig.previousElementSibling.hidden = pend;
     var oldChips = $("#infoTeams"); if (oldChips) oldChips.remove();
     var tk = []; infosAll.forEach(function (x) { if (x.team && tk.indexOf(x.team) < 0) tk.push(x.team); });
     if (state.infoTeam && tk.indexOf(state.infoTeam) < 0) state.infoTeam = null;
@@ -461,7 +463,7 @@
         canMeetFor(m.team) ? rowActions("team_items", m) : null
       )));
     });
-    if (!infos.length) ig.append(h("div", { class: "empty", text: "No team protocols yet." }));
+    if (!infos.length && !pend) ig.append(h("div", { class: "empty", text: "No team protocols yet." }));
     infos.forEach(function (x) {
       ig.append(teamCard(x, "cursor:pointer", h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill pill-info", text: "Info" }), x.team ? h("span", { class: "pill pill-event", style: "margin-left:6px", text: TEAM_LABEL[x.team] || x.team }) : null),
@@ -686,9 +688,9 @@ var memSort = "";
     });
   }
   function loadTeam() {
-    if (!sb || !isTeam()) { state.team = []; state.teamReady = false; return Promise.resolve(); }
+    if (!sb || (!isTeam() && role() !== "pending")) { state.team = []; state.teamReady = false; return Promise.resolve(); }
     return sb.from("team_items").select("*").order("created_at", { ascending: false }).limit(200).then(function (r) {
-      state.team = r.data || []; state.teamReady = true; renderAll();
+      state.team = r.data || []; if (role() === "pending") state.team = state.team.filter(function (x) { return x.kind === "meeting" && (x.team === "ga" || (x.team && myTeams().indexOf(x.team) > -1)); }); state.teamReady = true; renderAll();
     });
   }
   function loadMembers() {
