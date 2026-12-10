@@ -902,21 +902,67 @@
       var body = el("div", { style: "display:grid;gap:14px" });
       card.append(body);
       var fr = evFrames(s);
+      function deckCss() {
+        if (document.getElementById("evDeckCss")) return;
+        var st = el("style", { id: "evDeckCss", text:
+          ".pol-deck{position:relative;width:min(340px,100%);margin:14px auto 30px;aspect-ratio:1/1.08;outline:none;user-select:none}" +
+          ".pol-deck .pol.dk{position:absolute;inset:0;cursor:pointer;padding:10px;display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.22,.8,.3,1),opacity .35s}" +
+          ".pol-deck .pol.dk .ph{flex:1;aspect-ratio:auto;min-height:0}" +
+          ".pol-deck .pol.dk .ph.tx{font-size:1.05rem;line-height:1.5}" +
+          ".deck-nav{display:flex;gap:14px;align-items:center;justify-content:center}.deck-nav span{font-size:.9rem;opacity:.75;min-width:56px;text-align:center}" +
+          ".pol-edit .ph{position:relative}.pol-edit .ph textarea{width:100%;height:100%;min-height:170px;border:0;background:transparent;resize:none;font:inherit;color:inherit;padding:0;outline:none}" +
+          ".pol-edit .pick{position:absolute;left:50%;bottom:10px;transform:translateX(-50%)}"
+        });
+        document.head.append(st);
+      }
       function view() {
+        deckCss();
         body.replaceChildren(el("h3", { text: s.title }));
-        var row = el("div", { class: "pol-row" });
-        [0, 3, 1, 4, 2].forEach(function (k) {
+        var order = [0, 3, 1, 4, 2], n = order.length, idx = 0, busy = false;
+        var deck = el("div", { class: "pol-deck", tabindex: "0", "aria-label": s.title });
+        var cards = order.map(function (k) {
           var f = fr[k], ph;
           if (k < 3) {
             ph = el("div", { class: "ph" });
-            if (f.img) ph.append(el("img", { src: f.img, alt: s.title, loading: "lazy" })); else ph.append(el("span", { text: T("No photo yet") }));
+            if (f.img) ph.append(el("img", { src: f.img, alt: s.title, draggable: "false" })); else ph.append(el("span", { text: T("No photo yet") }));
           } else {
             ph = el("div", { class: "ph tx" });
             if (f.text) ph.append(md(f.text)); else ph.append(el("span", { style: "color:#999", text: "—" }));
           }
-          row.append(el("div", { class: "pol", style: "--r:" + ((k % 3 - 1) * 1.4) + "deg" }, ph));
+          var c = el("div", { class: "pol dk" }, ph);
+          deck.append(c); return c;
         });
-        body.append(row);
+        var cnt = el("span");
+        function layout() {
+          cards.forEach(function (c, i) {
+            var pos = (i - idx + n) % n, sg = pos % 2 ? 1 : -1;
+            c.style.zIndex = String(n - pos);
+            c.style.transform = pos === 0 ? "rotate(0deg)" : "translate(" + (sg * pos * 9) + "px," + (pos * 9) + "px) rotate(" + (sg * pos * 2.4) + "deg) scale(" + (1 - pos * 0.035) + ")";
+            c.style.opacity = pos <= 3 ? "1" : "0";
+            c.style.pointerEvents = pos === 0 ? "auto" : "none";
+          });
+          cnt.textContent = (idx + 1) + " / " + n;
+        }
+        function next() {
+          if (busy) return; busy = true;
+          var top = cards[idx];
+          var a = top.animate([{ transform: "rotate(0deg)", opacity: 1 }, { transform: "translateX(75%) rotate(16deg)", opacity: 0 }], { duration: 280, easing: "ease-in", fill: "forwards" });
+          a.onfinish = function () {
+            top.style.transition = "none"; idx = (idx + 1) % n; layout();
+            void top.offsetWidth; a.cancel(); top.style.transition = ""; busy = false;
+          };
+        }
+        function prev() { if (busy) return; idx = (idx - 1 + n) % n; layout(); }
+        deck.addEventListener("click", next);
+        deck.addEventListener("keydown", function (ev) {
+          if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "Enter") { ev.preventDefault(); next(); }
+          else if (ev.key === "ArrowLeft") { ev.preventDefault(); prev(); }
+        });
+        layout();
+        var pb = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "‹", "aria-label": T("Previous") });
+        var nb = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "›", "aria-label": T("Next") });
+        pb.addEventListener("click", prev); nb.addEventListener("click", next);
+        body.append(deck, el("div", { class: "deck-nav" }, pb, cnt, nb), el("p", { class: "pnote", style: "text-align:center;margin:0", text: T("Click the photo for the next one.") }));
         if (evCan) {
           var eb = el("button", { class: "btn btn-red", type: "button", text: T("Edit") });
           eb.addEventListener("click", edit);
@@ -928,20 +974,30 @@
         var ti = el("input", { type: "text", maxlength: "80", value: s.title });
         body.append(el("label", null, el("span", { text: T("Title under the polaroid") }), ti));
         var files = [], texts = [];
+        var grid = el("div", { class: "pol-row pol-edit" });
         [0, 3, 1, 4, 2].forEach(function (k) {
-          var f = fr[k];
+          var f = fr[k], ph;
           if (k < 3) {
-            var fi = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif" });
+            ph = el("div", { class: "ph" });
+            if (f.img) ph.append(el("img", { src: f.img, alt: "" })); else ph.append(el("span", { text: T("No photo yet") }));
+            var fi = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", style: "display:none" });
             files[k] = fi;
-            var lbl = el("label", null, el("span", { text: T("Photo") + " " + (k + 1) }), fi);
-            if (f.img) lbl.append(el("img", { src: f.img, alt: "", style: "max-width:140px;border-radius:8px", loading: "lazy" }));
-            body.append(lbl);
+            var pick = el("button", { class: "btn btn-red btn-sm pick", type: "button", text: T("Change photo") });
+            pick.addEventListener("click", function () { fi.click(); });
+            fi.addEventListener("change", function () {
+              var fl = fi.files[0]; if (!fl) return;
+              ph.querySelectorAll("img,span").forEach(function (e) { e.remove(); });
+              ph.prepend(el("img", { src: URL.createObjectURL(fl), alt: "" }));
+            });
+            ph.append(fi, pick);
           } else {
-            var ta = el("textarea", { maxlength: "1500" }); ta.value = f.text || "";
-            texts[k] = ta;
-            body.append(el("label", null, el("span", { text: T("Text") + " " + (k - 2) }), ta));
+            ph = el("div", { class: "ph tx" });
+            var ta = el("textarea", { maxlength: "1500", placeholder: T("Write something about this event.") }); ta.value = f.text || "";
+            texts[k] = ta; ph.append(ta);
           }
+          grid.append(el("div", { class: "pol", style: "--r:" + ((k % 3 - 1) * 1.4) + "deg;cursor:default" }, ph));
         });
+        body.append(grid);
         var msg = el("p", { class: "form-msg", role: "status" });
         var sv = el("button", { class: "btn btn-red", type: "button", text: T("Save") });
         var cn = el("button", { class: "link-btn", type: "button", text: T("Cancel") });
