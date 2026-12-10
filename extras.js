@@ -1300,17 +1300,89 @@
     fr.contentWindow.onafterprint = done; setTimeout(done, 120000);
     setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); }, 300);
   }
+  function logDlg() {
+    var dlg = document.getElementById("logDlg"); if (dlg) dlg.remove();
+    dlg = el("dialog", { id: "logDlg", style: "width:min(94vw,760px);max-height:88vh;padding:0;overflow:hidden" });
+    var wrap = el("div", { style: "display:flex;flex-direction:column;max-height:88vh" });
+    var head = el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 10px" });
+    var ttl = el("h3", { style: "margin:0;font-family:Space Grotesk,sans-serif", text: "Activity log" });
+    var live = el("span", { style: "font-size:.72rem;font-weight:700;color:var(--red);letter-spacing:.08em", text: "LIVE" });
+    var x = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Close" });
+    var left = el("div", { style: "display:flex;align-items:center;gap:10px" }); left.append(ttl, live);
+    head.append(left, x);
+    var tabs = el("div", { style: "display:flex;gap:8px;padding:0 18px 12px;border-bottom:1px solid var(--line)" });
+    var tA = el("button", { class: "btn btn-sm", type: "button", text: "Activity" });
+    var tS = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Subscribers" });
+    tabs.append(tA, tS);
+    var body = el("div", { style: "overflow:auto;padding:6px 18px 18px;min-height:240px;max-height:62vh" });
+    wrap.append(head, tabs, body); dlg.append(wrap); document.body.append(dlg);
+    var tab = "a", timer = null;
+    function fmt(s) { try { return new Date(s).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }); } catch (e) { return s; } }
+    function msg(s) { body.textContent = ""; body.append(el("p", { class: "muted", style: "padding:14px 0", text: s })); }
+    function badge(ok, label) {
+      return el("span", { style: "display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;margin-right:6px;border:1px solid " + (ok ? "#1f9d55" : "var(--line)") + ";color:" + (ok ? "#1f9d55" : "var(--muted)"), text: (ok ? "✓ " : "✗ ") + label });
+    }
+    async function loadA() {
+      var r = await sbc().from("activity_log").select("*").order("created_at", { ascending: false }).limit(200);
+      if (r.error) return msg("Could not load: " + r.error.message);
+      var rows = r.data || []; if (!rows.length) return msg("No activity yet.");
+      var top = body.scrollTop; body.textContent = "";
+      rows.forEach(function (x) {
+        var row = el("div", { style: "padding:10px 0;border-bottom:1px solid var(--line)" });
+        var l1 = el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;align-items:baseline" });
+        l1.append(el("strong", { text: x.actor_name || "System" }), el("span", { text: x.action }), el("span", { class: "muted", text: x.area ? "· " + x.area : "" }));
+        row.append(l1);
+        if (x.detail) row.append(el("div", { style: "font-size:.9rem;overflow-wrap:anywhere", text: x.detail }));
+        row.append(el("div", { class: "muted", style: "font-size:.78rem;font-variant-numeric:tabular-nums", text: fmt(x.created_at) }));
+        body.append(row);
+      });
+      body.scrollTop = top;
+    }
+    async function loadS() {
+      var r = await sbc().rpc("subscription_status");
+      if (r.error) return msg("Could not load: " + r.error.message);
+      var rows = r.data || []; if (!rows.length) return msg("No members yet.");
+      rows.sort(function (a, b) { return (b.subscribed ? 1 : 0) - (a.subscribed ? 1 : 0) || String(a.full_name || a.email).localeCompare(String(b.full_name || b.email)); });
+      var yes = rows.filter(function (x) { return x.subscribed; }).length;
+      var top = body.scrollTop; body.textContent = "";
+      body.append(el("p", { class: "muted", style: "padding:10px 0 4px;font-size:.88rem", text: yes + " subscribed · " + (rows.length - yes) + " not subscribed" }));
+      rows.forEach(function (x) {
+        var row = el("div", { style: "display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)" });
+        var a = el("div", { style: "min-width:0" });
+        a.append(el("strong", { text: x.full_name || x.email || "Guest" }), el("div", { class: "muted", style: "font-size:.8rem;overflow-wrap:anywhere", text: (x.email || "") + (x.role ? " · " + x.role : " · guest") }));
+        var b = el("div", {});
+        if (x.subscribed) b.append(badge(!!x.news, "News"), badge(!!x.events, "Alerts")); else b.append(badge(false, "Not subscribed"));
+        row.append(a, b); body.append(row);
+      });
+      body.scrollTop = top;
+    }
+    function go() { (tab === "a" ? loadA() : loadS()).catch(function (e) { msg("Error: " + e.message); }); }
+    function sel(k) {
+      tab = k; tA.className = "btn btn-sm" + (k === "a" ? "" : " btn-ghost"); tS.className = "btn btn-sm" + (k === "s" ? "" : " btn-ghost");
+      msg("Loading..."); go();
+    }
+    tA.addEventListener("click", function () { sel("a"); });
+    tS.addEventListener("click", function () { sel("s"); });
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    x.addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("close", function () { stop(); dlg.remove(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.showModal(); sel("a"); timer = setInterval(go, 4000);
+  }
   function memPrint(state) {
     var host = document.getElementById("p-members"); if (!host) return;
     var p = state && state.profile;
     var hr = !!p && (p.role === "admin" || (p.role === "team" && (p.teams || []).indexOf("hr") > -1));
     var b = document.getElementById("memPrintBtn");
-    if (!hr) { if (b) b.remove(); return; }
+    if (!hr) { if (b) b.remove(); var lb0 = document.getElementById("memLogBtn"); if (lb0) lb0.remove(); return; }
     if (b) return;
     b = el("button", { id: "memPrintBtn", class: "btn btn-ghost btn-sm", type: "button", style: "margin-top:10px", text: "Print member list" });
     b.addEventListener("click", function () { memPrintDo(profState); });
     var msg = document.getElementById("memberMsg");
     (msg && msg.parentNode ? msg.parentNode : host).append(b);
+    var lb = el("button", { id: "memLogBtn", class: "btn btn-ghost btn-sm", type: "button", style: "margin:10px 0 0 10px", text: "Activity log" });
+    lb.addEventListener("click", logDlg);
+    b.after(lb);
   }
   window.TUNRW_PROF = function (state) {
     profState = state; memPrint(state);
