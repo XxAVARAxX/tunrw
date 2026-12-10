@@ -328,12 +328,12 @@
       ".nav-pill::before{height:34%;opacity:.55}";
     var st = document.createElement("style"); st.setAttribute("data-lens", "1"); st.textContent = css; document.head.append(st);
     var map = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="none">' +
-      '<defs><linearGradient id="x" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="rgb(255,0,0)"/><stop offset=".28" stop-color="rgb(128,0,0)"/><stop offset=".72" stop-color="rgb(128,0,0)"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient>' +
-      '<linearGradient id="y" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(0,255,0)"/><stop offset=".3" stop-color="rgb(0,128,0)"/><stop offset=".7" stop-color="rgb(0,128,0)"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient></defs>' +
+      '<defs><linearGradient id="x" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="rgb(255,0,0)"/><stop offset=".16" stop-color="rgb(128,0,0)"/><stop offset=".84" stop-color="rgb(128,0,0)"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient>' +
+      '<linearGradient id="y" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(0,255,0)"/><stop offset=".22" stop-color="rgb(0,128,0)"/><stop offset=".78" stop-color="rgb(0,128,0)"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient></defs>' +
       '<rect width="100" height="100" fill="#000"/><rect width="100" height="100" fill="url(#x)" style="mix-blend-mode:screen"/><rect width="100" height="100" fill="url(#y)" style="mix-blend-mode:screen"/></svg>';
     var host = document.createElement("div");
     host.setAttribute("aria-hidden", "true"); host.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
-    host.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"><filter id="tunrwLens" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="40" color-interpolation-filters="sRGB"><feImage id="tunrwLensMap" href="data:image/svg+xml;utf8,' + encodeURIComponent(map) + '" x="0" y="0" width="100" height="40" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+    host.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"><filter id="tunrwLens" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="40" color-interpolation-filters="sRGB"><feImage id="tunrwLensMap" href="data:image/svg+xml;utf8,' + encodeURIComponent(map) + '" x="0" y="0" width="100" height="40" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
     document.body.append(host);
     var f = host.querySelector("filter"), fi = host.querySelector("feImage"), lw = 0, lh = 0;
     (function tick() {
