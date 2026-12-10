@@ -1136,9 +1136,34 @@
     document.body.append(d); d.showModal();
   }
 
+  /* ---------- home circle link ---------- */
+  function discCss() {
+    document.head.append(el("style", { text: ".disc{cursor:pointer}.disc:hover{filter:brightness(1.07)}.disc:focus-visible{outline:3px solid var(--red);outline-offset:6px}" }));
+  }
+  function discGo() {
+    var d = document.querySelector(".disc"); if (!d) return;
+    var r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { location.hash = "#events"; return; }
+    var ov = el("div", { style: "position:fixed;left:" + cx + "px;top:" + cy + "px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--red);z-index:300;pointer-events:none" });
+    document.body.append(ov);
+    var k = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * 2 / 20 + 2;
+    var a = ov.animate([{ transform: "scale(1)" }, { transform: "scale(" + k + ")" }], { duration: 560, easing: "cubic-bezier(.7,0,.3,1)", fill: "forwards" });
+    a.onfinish = function () {
+      location.hash = "#events"; window.scrollTo(0, 0);
+      var b = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 150, fill: "forwards" });
+      b.onfinish = function () { ov.remove(); };
+    };
+  }
+  function discLink() {
+    var d = document.querySelector(".disc"); if (!d) return;
+    d.setAttribute("role", "link"); d.setAttribute("tabindex", "0"); d.setAttribute("aria-label", "Go to the Events page");
+    d.addEventListener("click", function (ev) { if (ev.target.closest("a,button")) return; discGo(); });
+    d.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); discGo(); } });
+  }
+
     /* ---------- start ---------- */
   function init() {
-    css(); css2(); invCss(); evCss(); profCss();
+    css(); css2(); invCss(); evCss(); profCss(); discCss(); discLink();
     langButton();
     contactBlock();
     teamFormField();
