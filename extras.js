@@ -371,7 +371,7 @@
       var b = document.getElementById("hrSendBtn");
       if (!nlHrOk) { if (b) b.remove(); return; }
       if (b) return;
-      b = el("button", { type: "button", id: "hrSendBtn", class: "btn btn-ghost", "data-nt": "1", text: T("Send a message"), style: "margin-top:14px" });
+      b = el("button", { type: "button", id: "hrSendBtn", class: "btn btn-ghost", "data-nt": "1", text: T("Send a message"), style: "display:flex;margin:14px 0 0 auto" });
       b.addEventListener("click", hrDialog);
       host.appendChild(b);
     }).catch(function () { /* ignore */ });
