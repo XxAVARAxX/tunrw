@@ -197,7 +197,7 @@
 
   /* ---------- router ---------- */
   var routes = ["home", "nawarni", "events", "merch", "sponsors", "team", "inventory", "members"], sections = ["updates", "about", "contact"];
-  function route() {
+  function route(keep) {
     var hsh = (location.hash || "#home").slice(1), page = hsh, scrollTo = null;
     if (sections.indexOf(hsh) > -1) { page = "home"; scrollTo = hsh; }
     if (routes.indexOf(page) < 0) page = "home";
@@ -210,9 +210,9 @@
     });
     movePill();
     var t = scrollTo && document.getElementById(scrollTo);
-    if (t) goTo(t); else if (lenis) lenis.scrollTo(0, { immediate: true }); else window.scrollTo(0, 0);
+    if (t) goTo(t); else if (keep) { /* keep scroll position */ } else if (lenis) lenis.scrollTo(0, { immediate: true }); else window.scrollTo(0, 0);
   }
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", function () { route(); });
 
   /* sliding nav pill: stretches like a drop of liquid */
   var navEl = document.querySelector(".nav"), pill = null, pillAnim = null, pl = 0, pw = 0, pillFirst = true;
@@ -740,13 +740,17 @@ var memSort = "";
     return sb.from("profiles").select("*").then(function (r) { state.members = r.data || []; renderAll(); });
   }
   function reloadData() { return Promise.all([loadPublic(), loadTeam()]); }
+  function keepY(fn) {
+    var y = window.scrollY || 0; fn();
+    if (y > 0) { if (lenis) lenis.scrollTo(y, { immediate: true }); else window.scrollTo(0, y); }
+  }
   function refreshUser() {
     if (!sb) { renderAll(); return Promise.resolve(); }
-    if (!state.session) { state.profile = null; state.team = []; state.members = []; state.teamReady = false; renderAll(); route(); return Promise.resolve(); }
+    if (!state.session) { state.profile = null; state.team = []; state.members = []; state.teamReady = false; keepY(function () { renderAll(); route(true); }); return Promise.resolve(); }
     return sb.from("profiles").select("*").eq("id", state.session.user.id).maybeSingle().then(function (r) {
       state.profile = r.data || null; renderAll();
       return Promise.all([loadTeam(), loadMembers()]);
-    }).then(function () { renderAll(); route(); });
+    }).then(function () { keepY(function () { renderAll(); route(true); }); });
   }
 
   /* ---------- auth dialog ---------- */
