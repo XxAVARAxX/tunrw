@@ -380,7 +380,7 @@
       if (sb) {
         clearInterval(h);
         refresh();
-        try { sb.auth.onAuthStateChange(function () { setTimeout(refresh, 400); }); } catch (e) { /* ignore */ }
+        try { var _u1; sb.auth.onAuthStateChange(function (e, s) { var u = s && s.user && s.user.id; if (_u1 !== undefined && u === _u1 && e !== "USER_UPDATED") return; _u1 = u; setTimeout(refresh, 400); }); } catch (e) { /* ignore */ }
       } else if (++tries > 40) clearInterval(h);
     }, 500);
   }
@@ -411,7 +411,7 @@
       if (sb) {
         clearInterval(h);
         nlHrCheck();
-        try { sb.auth.onAuthStateChange(function () { setTimeout(nlHrCheck, 400); }); } catch (e) { /* ignore */ }
+        try { var _u2; sb.auth.onAuthStateChange(function (e, s) { var u = s && s.user && s.user.id; if (_u2 !== undefined && u === _u2 && e !== "USER_UPDATED") return; _u2 = u; setTimeout(nlHrCheck, 400); }); } catch (e) { /* ignore */ }
       } else if (++tries > 40) clearInterval(h);
     }, 500);
   }
