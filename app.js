@@ -46,7 +46,7 @@
   function canSponsors() { return hasAccess("sponsors"); }
   function canMerch() { return hasAccess("merch"); }
   function canManage() { return hasAccess("members"); }
-  var MEET_ROLES = ["events", "hr", "media", "nawarni", "board", "sponsor"];
+  var MEET_ROLES = ["events", "hr", "media", "nawarni", "board", "sponsor", "ga"];
   function meetFull() { return canTeamPage() || (role() === "team" && (myTeams().indexOf("hr") > -1 || myTeams().indexOf("board") > -1)); }
   function canMeetFor(t) { if (meetFull()) return true; return role() === "team" && hasAccess("leader") && !!t && myTeams().indexOf(t) > -1; }
   function meetRoles() { if (meetFull()) return MEET_ROLES.slice(); return (role() === "team" && hasAccess("leader")) ? MEET_ROLES.filter(function (r) { return myTeams().indexOf(r) > -1; }) : []; }
@@ -107,6 +107,14 @@
       el.value = row[f[0]] || (f[1] === "select" ? f[3][0][0] : "");
       inputs[f[0]] = el; form.append(h("label", null, f[2], el));
     });
+    var teamSel = null;
+    if (table === "team_items") {
+      teamSel = h("select", null);
+      var tr = (meetFull() ? [""] : []).concat(meetRoles()); if (row.team && tr.indexOf(row.team) < 0) tr.push(row.team);
+      tr.forEach(function (r) { teamSel.append(h("option", { value: r, text: r ? (TEAM_LABEL[r] || r) : "Everyone" })); });
+      teamSel.value = row.team || ""; if (teamSel.value !== (row.team || "")) teamSel.value = tr[0] || "";
+      form.append(h("label", null, "Role (who gets the message)", teamSel));
+    }
     var fileEl = null, xr, yr, sh, prev;
     if (cfg.image) {
       var pos = parsePos(row.image_pos, cfg.def);
@@ -135,6 +143,7 @@
       ev.preventDefault();
       var upd2 = {};
       cfg.fields.forEach(function (f) { var v = inputs[f[0]].value.trim(); upd2[f[0]] = (v === "" && (f[3] || (f[0] !== "title" && f[0] !== "name" && f[0] !== "kind"))) ? null : v; });
+      if (teamSel) upd2.team = teamSel.value || null;
       if (upd2.link && !httpsOnly(upd2.link)) { msg.textContent = "The link must start with https://"; return; }
       if ((("title" in upd2) && !upd2.title && !cfg.fields.some(function (f) { return f[0] === "title" && f[3]; })) || ("name" in upd2 && !upd2.name)) { msg.textContent = "Title is required."; return; }
       msg.textContent = "Saving…"; save.disabled = true;
