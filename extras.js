@@ -113,6 +113,7 @@
 
   /* ---------- German ---------- */
   var DE = {
+    "You are subscribed. We sent you a confirmation email (please check spam too).": "Du bist angemeldet. Wir haben dir eine Bestätigungs-E-Mail geschickt (bitte auch den Spam-Ordner prüfen).",
     "Get a reminder the day before our events, and news about TunRW. Free, and you can leave any time.": "Erhalte am Tag vorher eine Erinnerung an unsere Events und Neuigkeiten zu TunRW. Kostenlos, jederzeit abbestellbar.",
     "Log in to subscribe": "Zum Abonnieren anmelden", "Unsubscribe": "Abbestellen",
     "Send a message": "Nachricht senden", "What do you want to send?": "Was möchtest du senden?", "Meeting alert to team members": "Meeting-Hinweis an Teammitglieder",
@@ -350,7 +351,7 @@
         b.addEventListener("click", function () {
           b.disabled = true; msg.textContent = "...";
           call(session.access_token, !subscribed).then(function (d) {
-            if (d && d.ok) draw(session, !!d.subscribed, T(d.subscribed ? "You are subscribed. Thank you!" : "You are unsubscribed."));
+            if (d && d.ok) draw(session, !!d.subscribed, T(d.subscribed ? "You are subscribed. We sent you a confirmation email (please check spam too)." : "You are unsubscribed."));
             else { b.disabled = false; msg.textContent = T("Could not subscribe right now. Try again later."); }
           }).catch(function () { b.disabled = false; msg.textContent = T("Could not subscribe right now. Try again later."); });
         });
