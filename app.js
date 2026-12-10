@@ -889,20 +889,18 @@ var memSort = "";
   function notifyTeam(row) {
     var old = document.getElementById("notifyDlg"); if (old) old.remove();
     var d = h("dialog", { id: "notifyDlg", "aria-label": "Notifying the team", style: "width:min(520px,94vw)" });
-    var st = h("p", { style: "margin:0;overflow-wrap:anywhere", text: "Sending texts to the team\u2026" });
+    var st = h("p", { style: "margin:0;overflow-wrap:anywhere", text: "Emailing the team\u2026" });
     d.append(h("div", { class: "dlg-head" }, h("strong", { text: "Meeting posted" }), h("button", { class: "link-btn", type: "button", text: "Close", onclick: function () { d.close(); d.remove(); } })), h("div", { class: "dlg-form" }, st));
     document.body.append(d);
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
-    sb.functions.invoke("notify-team", { body: { title: row.title, team: row.team || null, when_date: row.when_date ? fmtDate(row.when_date) : null, time_text: row.time_text, place: row.place } }).then(function (r) {
-      if (r.error || !r.data) {
-        var ctx = r.error && r.error.context;
-        if (ctx && ctx.json) { ctx.json().then(function (j) { st.textContent = "The meeting is posted, but the texts failed: " + ((j && j.error) || "unknown error"); }).catch(function () { st.textContent = "The meeting is posted, but the texts could not be sent."; }); }
-        else st.textContent = "The meeting is posted, but the texts could not be sent.";
-        return;
-      }
-      var f = r.data.failed || [];
-      st.textContent = "Texts sent to " + (r.data.sent || 0) + " team member(s)." + (f.length ? " Failed: " + f.join("; ") : "");
-    }).catch(function () { st.textContent = "The meeting is posted, but the texts could not be sent."; });
+    var cfg = window.TUNRW_CONFIG || {};
+    fetch(cfg.supabaseUrl + "/functions/v1/newsletter?a=run", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey }, body: "{}" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok) st.textContent = "Email alert sent to the team.";
+        else st.textContent = "The meeting is posted, but the email alert is not set up yet.";
+      })
+      .catch(function () { st.textContent = "The meeting is posted, but the email alert could not be sent. It retries automatically."; });
   }
   /* ---------- email confirmed page ---------- */
   var CONFIRMED = /[?&]confirmed=1/.test(location.search), LINK_ERR = /error_description=([^&]*)/.exec(location.hash);
