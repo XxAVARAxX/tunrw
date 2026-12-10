@@ -113,6 +113,12 @@
 
   /* ---------- German ---------- */
   var DE = {
+    "Stay in the loop": "Bleib auf dem Laufenden", "Get a reminder the day before our events, and news about new ones. Free, and you can leave any time.": "Erhalte am Tag vorher eine Erinnerung an unsere Events und Neuigkeiten zu neuen. Kostenlos, jederzeit abbestellbar.",
+    "Your email": "Deine E-Mail", "Subscribe": "Abonnieren", "Event reminders": "Event-Erinnerungen", "News about new events": "Neuigkeiten zu neuen Events",
+    "We only use your email for this newsletter. Every email has an unsubscribe link.": "Wir nutzen deine E-Mail nur für diesen Newsletter. Jede E-Mail enthält einen Abmelde-Link.",
+    "Please enter a valid email.": "Bitte gib eine gültige E-Mail ein.", "Check your inbox and tap Confirm.": "Schau in dein Postfach und tippe auf Bestätigen.",
+    "You are already subscribed.": "Du bist bereits angemeldet.", "Could not subscribe right now. Try again later.": "Anmeldung gerade nicht möglich. Versuche es später erneut.",
+    "You are subscribed. Thank you!": "Du bist angemeldet. Danke!", "You are unsubscribed.": "Du bist abgemeldet.", "This link is not valid anymore.": "Dieser Link ist nicht mehr gültig.",
     "Home": "Start", "Nawarni": "Nawarni", "Merch": "Merch", "Sponsors": "Sponsoren", "Team": "Team", "Members": "Mitglieder",
     "Login": "Anmelden", "Create account": "Konto erstellen", "Log out": "Abmelden",
     "Aachen, Germany": "Aachen, Deutschland", "Aachen": "Aachen",
@@ -296,6 +302,54 @@
     if (!slot) return;
     var a = slot.querySelector("a.btn");
     if (a) a.href = "https://wa.me/491777269051?text=" + encodeURIComponent("Hi TunRW, we would like to sponsor you.");
+  }
+
+  /* ---------- newsletter ---------- */
+  function newsletterBlock() {
+    var cfg = window.TUNRW_CONFIG || {};
+    var anchor = document.getElementById("contact");
+    if (!anchor || !cfg.supabaseUrl || document.getElementById("newsletter")) return;
+    var st = el("style", { "data-nt": "1" });
+    st.textContent = "#newsletter .nl{display:grid;gap:12px;max-width:560px}#newsletter .nl-row{display:flex;gap:8px;flex-wrap:wrap}#newsletter .nl-row input[type=email]{flex:1 1 220px;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit}#newsletter .nl label{display:flex;gap:8px;align-items:center;font-size:14px}#newsletter .nl small{color:var(--muted)}#newsletter .nl-msg{font-weight:600;min-height:1.2em}";
+    document.head.appendChild(st);
+    var sec = el("div", { class: "sec wrap", id: "newsletter" });
+    var head = el("div", { class: "sec-head" }); head.appendChild(el("h2", { text: T("Stay in the loop") })); sec.appendChild(head);
+    var card = el("div", { class: "card" });
+    var f = el("form", { class: "nl", novalidate: "novalidate" });
+    f.appendChild(el("p", { text: T("Get a reminder the day before our events, and news about new ones. Free, and you can leave any time."), style: "margin:0" }));
+    var row = el("div", { class: "nl-row" });
+    var inp = el("input", { type: "email", name: "email", placeholder: T("Your email"), autocomplete: "email", required: "required", "aria-label": T("Your email") });
+    var btn = el("button", { type: "submit", class: "btn btn-red", text: T("Subscribe") });
+    row.appendChild(inp); row.appendChild(btn); f.appendChild(row);
+    function cb(name, label) {
+      var l = el("label"); var c = el("input", { type: "checkbox", name: name }); c.checked = true;
+      l.appendChild(c); l.appendChild(document.createTextNode(T(label))); f.appendChild(l); return c;
+    }
+    var ce = cb("events", "Event reminders"), cn = cb("news", "News about new events");
+    var msg = el("div", { class: "nl-msg", role: "status", "aria-live": "polite" }); f.appendChild(msg);
+    f.appendChild(el("small", { text: T("We only use your email for this newsletter. Every email has an unsubscribe link.") }));
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = inp.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { msg.textContent = T("Please enter a valid email."); return; }
+      if (!ce.checked && !cn.checked) { ce.checked = true; }
+      btn.disabled = true;
+      fetch(cfg.supabaseUrl + "/functions/v1/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey },
+        body: JSON.stringify({ email: v, events: ce.checked, news: cn.checked })
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (d && d.ok) { msg.textContent = T(d.state === "already" ? "You are already subscribed." : "Check your inbox and tap Confirm."); if (d.state !== "already") inp.value = ""; }
+        else msg.textContent = T(d && d.error === "email" ? "Please enter a valid email." : "Could not subscribe right now. Try again later.");
+      }).catch(function () { msg.textContent = T("Could not subscribe right now. Try again later."); }).then(function () { btn.disabled = false; });
+    });
+    card.appendChild(f); sec.appendChild(card);
+    anchor.parentNode.insertBefore(sec, anchor);
+    var m = /[?&]nl=(\w+)/.exec(location.search);
+    if (m) {
+      msg.textContent = T(m[1] === "ok" ? "You are subscribed. Thank you!" : m[1] === "bye" ? "You are unsubscribed." : "This link is not valid anymore.");
+      setTimeout(function () { sec.scrollIntoView({ behavior: "smooth", block: "center" }); }, 600);
+    }
   }
 
   /* ---------- language switch ---------- */
@@ -1427,6 +1481,7 @@
     css(); css2(); invCss(); evCss(); profCss(); discCss(); discLink(); imgCropInit();
     langButton();
     contactBlock();
+    newsletterBlock();
     teamFormField();
     hints(document.body);
     new MutationObserver(function (muts) {
