@@ -35,13 +35,14 @@
   function role() { return state.profile ? state.profile.role : null; }
   function isAdmin() { return role() === "admin"; }
   var TEAMS = [["president", "President"], ["vice_president", "Vice President"], ["hr", "HR"], ["nawarni", "Nawarni"], ["events", "Events"], ["treasurer", "Treasurer"], ["sponsor", "Sponsor"], ["media", "Media"], ["board", "Board"]];
-  var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; }); TEAM_LABEL.ga = "GA";
+  var TEAM_LABEL = {}; TEAMS.forEach(function (t) { TEAM_LABEL[t[0]] = t[1]; }); TEAM_LABEL.ga = "GA"; TEAM_LABEL.leaders = "Leaders";
   function myTeams() { return (state.profile && state.profile.teams) || []; }
   function tmList(s) { return String(s || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean); }
   function tmLabel(s) { return tmList(s).map(function (k) { return TEAM_LABEL[k] || k; }).join(", "); }
   function canView(x) {
     if (!x.team) return true; if (isAdmin() || meetFull()) return true;
     var l = tmList(x.team), mine = myTeams(); if (l.indexOf("ga") > -1) return true;
+    if (l.indexOf("leaders") > -1 && role() === "team" && hasAccess("leader")) return true;
     return l.some(function (k) { return mine.indexOf(k) > -1; });
   }
   function teamPicker(selected, roles) {
@@ -66,7 +67,7 @@
   function canSponsors() { return hasAccess("sponsors"); }
   function canMerch() { return hasAccess("merch"); }
   function canManage() { return hasAccess("members"); }
-  var MEET_ROLES = ["events", "hr", "media", "nawarni", "board", "sponsor", "ga"];
+  var MEET_ROLES = ["events", "hr", "media", "nawarni", "board", "sponsor", "ga", "leaders"];
   function meetFull() { return canTeamPage() || (role() === "team" && (myTeams().indexOf("hr") > -1 || myTeams().indexOf("board") > -1)); }
   function canMeetFor(t) { if (meetFull()) return true; var l = tmList(t); return role() === "team" && hasAccess("leader") && l.length > 0 && l.every(function (k) { return myTeams().indexOf(k) > -1; }); }
   function meetRoles() { if (meetFull()) return MEET_ROLES.slice(); return (role() === "team" && hasAccess("leader")) ? MEET_ROLES.filter(function (r) { return myTeams().indexOf(r) > -1; }) : []; }
