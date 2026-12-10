@@ -584,8 +584,9 @@ var memSort = "";
       var mine = state.session && m.id === state.session.user.id;
       var actions = h("div", { class: "member-actions" });
       if (!mine && m.role !== "admin") {
-        [["team", "Team"], ["visitor", "Visitor"], ["rejected", "Reject"]].forEach(function (a) {
-          if (m.role !== a[0]) actions.append(h("button", { class: "btn btn-sm " + (((m.role === "pending" && a[0] === "team") || (m.role === "team" && a[0] === "visitor")) ? "btn-red" : "btn-ghost"), type: "button", text: (a[0] === "rejected" ? a[1] : "Make " + a[1]), onclick: function () { setRole(m.id, a[0]); } }));
+        [["pending", "Pending"], ["visitor", "Visitor"], ["team", "Team"], ["rejected", "Reject"]].forEach(function (a) {
+          var cur = m.role === a[0];
+          actions.append(h("button", { class: "btn btn-sm " + (cur && a[0] === "team" ? "btn-red" : "btn-ghost"), type: "button", "aria-pressed": cur ? "true" : "false", style: cur && a[0] !== "team" ? "background:rgba(128,128,128,.3)" : "", text: a[1], onclick: function () { if (!cur) setRole(m.id, a[0]); } }));
         });
       }
       var chips = null;
