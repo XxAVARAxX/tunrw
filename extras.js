@@ -1140,6 +1140,16 @@
   function discCss() {
     document.head.append(el("style", { text: ".disc{cursor:pointer}.disc:hover{filter:brightness(1.07)}.disc:focus-visible{outline:3px solid var(--red);outline-offset:6px}" }));
   }
+  function evNearest() {
+    var tk = evTodayKey(), t0 = new Date(tk + "T00:00:00").getTime(), best = null, bd = 1e18;
+    evRows.forEach(function (r) {
+      if (!r.event_date) return;
+      var dd = Math.abs(new Date(r.event_date + "T00:00:00").getTime() - t0) + (r.event_date < tk ? 1 : 0);
+      if (dd < bd) { bd = dd; best = r.event_date; }
+    });
+    if (best) { var p = best.split("-"); evView = { y: +p[0], m: +p[1] - 1 }; evRenderCal(); }
+    return best;
+  }
   function discGo() {
     var d = document.querySelector(".disc"); if (!d || d._busy) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { location.hash = "#events"; return; }
@@ -1153,9 +1163,12 @@
     if (pg) pg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
     var tries = 0;
     (function find() {
-      var cal = document.getElementById("evCal");
-      var dot = cal && (cal.querySelector(".ev-dot.ev-red") || cal.querySelector(".ev-dot.ev-green") || cal.querySelector(".ev-dot"));
-      if (!dot && tries++ < 20) { setTimeout(find, 100); return; }
+      var cal = document.getElementById("evCal"), dot = null;
+      if (evRows && evRows.length) {
+        var key = evNearest(); cal = document.getElementById("evCal");
+        var dn = key ? String(+key.slice(8)) : "";
+        dot = [].slice.call(cal.querySelectorAll(".ev-dot")).filter(function (b) { return b.textContent === dn; })[0] || null;
+      } else if (tries++ < 20) { setTimeout(find, 100); return; }
       var t = dot || cal;
       if (t) t.scrollIntoView({ block: "center", behavior: "instant" });
       setTimeout(function () {
