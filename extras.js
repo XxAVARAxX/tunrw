@@ -293,16 +293,9 @@
   var PHONE = "+491777269051", PHONE_SHOW = "+49 177 7269051", MAIL = "info.tunrw@gmail.com";
   function contactBlock() {
     var slot = document.querySelector("#sponsGrid .slot");
-    if (!slot || slot.querySelector(".contact-box")) return;
+    if (!slot) return;
     var a = slot.querySelector("a.btn");
     if (a) a.href = "https://wa.me/491777269051?text=" + encodeURIComponent("Hi TunRW, we would like to sponsor you.");
-    function row(k, link) { return el("div", { class: "cb-row" }, el("span", { class: "cb-k", text: k }), link); }
-    slot.append(el("div", { class: "contact-box" },
-      el("h4", { text: "Contact" }),
-      row("Phone", el("a", { href: "tel:" + PHONE, text: PHONE_SHOW })),
-      row("WhatsApp", el("a", { href: "https://wa.me/" + PHONE.slice(1), target: "_blank", rel: "noopener noreferrer", text: PHONE_SHOW })),
-      row("Email", el("a", { href: "mailto:" + MAIL, text: MAIL }))
-    ));
   }
 
   /* ---------- language switch ---------- */
