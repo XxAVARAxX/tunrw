@@ -113,6 +113,7 @@
 
   /* ---------- German ---------- */
   var DE = {
+    "Make Team": "Zum Team machen", "Make Visitor": "Zum Besucher machen",
     "Manage": "Verwalten",
     "You are subscribed. We sent you a confirmation email (please check spam too).": "Du bist angemeldet. Wir haben dir eine Bestätigungs-E-Mail geschickt (bitte auch den Spam-Ordner prüfen).",
     "Get a reminder the day before our events, and news about TunRW. Free, and you can leave any time.": "Erhalte am Tag vorher eine Erinnerung an unsere Events und Neuigkeiten zu TunRW. Kostenlos, jederzeit abbestellbar.",
