@@ -1064,6 +1064,46 @@
     wrap.hidden = false;
     profFill(wrap.querySelector(".prof-btn"), p && p.avatar_url, (p && p.full_name) || u.email);
   };
+  function profCropper(file) {
+    var BOX = 240, url = URL.createObjectURL(file), zoom = 1, ox = 0, oy = 0, nw = 0, nh = 0, base = 1;
+    var img = el("img", { alt: "", draggable: "false", style: "position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none" });
+    var box = el("div", { style: "position:relative;width:" + BOX + "px;height:" + BOX + "px;border-radius:50%;overflow:hidden;border:2px solid var(--red);background:var(--soft);cursor:grab;touch-action:none;margin:0 auto" });
+    box.append(img);
+    var zr = el("input", { type: "range", min: "1", max: "4", step: "0.01", value: "1", "aria-label": "Zoom" });
+    var node = el("div", { style: "display:grid;gap:10px;justify-items:center" });
+    var hint = el("p", { class: "pnote", text: "Drag to move. Use the slider to zoom." });
+    zr.style.maxWidth = "280px";
+    node.append(box, zr, hint);
+    function geo() { var s = base * zoom, w = nw * s, h = nh * s; return { w: w, h: h }; }
+    function draw() {
+      if (!nw) return;
+      var g = geo(), mx = Math.max(0, (g.w - BOX) / 2), my = Math.max(0, (g.h - BOX) / 2);
+      ox = Math.min(mx, Math.max(-mx, ox)); oy = Math.min(my, Math.max(-my, oy));
+      img.style.width = g.w + "px"; img.style.height = g.h + "px";
+      img.style.left = ((BOX - g.w) / 2 + ox) + "px"; img.style.top = ((BOX - g.h) / 2 + oy) + "px";
+    }
+    img.onload = function () { nw = img.naturalWidth; nh = img.naturalHeight; base = Math.max(BOX / nw, BOX / nh); draw(); };
+    img.src = url;
+    zr.addEventListener("input", function () { zoom = parseFloat(zr.value) || 1; draw(); });
+    var drag = null;
+    box.addEventListener("pointerdown", function (ev) { drag = { x: ev.clientX, y: ev.clientY, ox: ox, oy: oy }; box.setPointerCapture(ev.pointerId); box.style.cursor = "grabbing"; });
+    box.addEventListener("pointermove", function (ev) { if (!drag) return; ox = drag.ox + ev.clientX - drag.x; oy = drag.oy + ev.clientY - drag.y; draw(); });
+    function end() { drag = null; box.style.cursor = "grab"; }
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    box.addEventListener("wheel", function (ev) {
+      ev.preventDefault(); zoom = Math.min(4, Math.max(1, zoom + (ev.deltaY < 0 ? 0.08 : -0.08))); zr.value = String(zoom); draw();
+    }, { passive: false });
+    function getBlob() {
+      return new Promise(function (res, rej) {
+        var OUT = 512, f = OUT / BOX, g = geo(), cv = document.createElement("canvas");
+        cv.width = OUT; cv.height = OUT;
+        var cx = cv.getContext("2d"); cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, OUT, OUT);
+        cx.drawImage(img, ((BOX - g.w) / 2 + ox) * f, ((BOX - g.h) / 2 + oy) * f, g.w * f, g.h * f);
+        cv.toBlob(function (b) { if (b) res(b); else rej(new Error("Could not process the photo.")); }, "image/jpeg", 0.9);
+      });
+    }
+    return { node: node, getBlob: getBlob };
+  }
   function profSettings() {
     var s = profState, sb = sbc(); if (!s || !s.session || !sb) return;
     var u = s.session.user, p = s.profile || {};
@@ -1071,9 +1111,11 @@
     var d = el("dialog", { id: "profDlg", "data-lenis-prevent": "", "aria-label": "Settings" });
     var av = el("div", { class: "prof-av" }); profFill(av, p.avatar_url, p.full_name || u.email);
     var file = el("input", { type: "file", accept: "image/*" });
+    var cropBox = el("div"), crop = null;
     file.addEventListener("change", function () {
-      var f = file.files && file.files[0];
-      if (f) { av.textContent = ""; av.append(el("img", { src: URL.createObjectURL(f), alt: "" })); }
+      var f = file.files && file.files[0]; cropBox.textContent = ""; crop = null;
+      if (!f) return;
+      crop = profCropper(f); cropBox.append(crop.node);
     });
     var name = el("input", { type: "text", disabled: "" }); name.value = p.full_name || "";
     var phone = el("input", { type: "text", disabled: "" }); phone.value = p.phone || "";
@@ -1083,11 +1125,9 @@
     var save = el("button", { class: "btn btn-red", type: "button", text: "Save profile" });
     save.addEventListener("click", function () {
       var f = file.files && file.files[0], up = Promise.resolve(p.avatar_url || null);
-      if (f) {
-        if (f.size > 5 * 1024 * 1024) { msg.textContent = "Photo must be under 5 MB."; return; }
-        var ext = ((f.name.split(".").pop() || "jpg") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-        var path = "avatars/" + u.id + "/" + Date.now() + "." + ext;
-        up = sb.storage.from("media").upload(path, f, { contentType: f.type, upsert: false }).then(function (r) {
+      if (f && crop) {
+        var path = "avatars/" + u.id + "/" + Date.now() + ".jpg";
+        up = crop.getBlob().then(function (blob) { return sb.storage.from("media").upload(path, blob, { contentType: "image/jpeg", upsert: false }); }).then(function (r) {
           if (r.error) throw r.error;
           return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
         });
@@ -1098,7 +1138,7 @@
         return sb.rpc("update_my_profile", { p_bio: b, p_avatar: url }).then(function (r) {
           if (r.error) throw r.error;
           s.profile = Object.assign({}, s.profile, { bio: b, avatar_url: url });
-          window.TUNRW_PROF(s); msg.textContent = "Saved.";
+          window.TUNRW_PROF(s); cropBox.textContent = ""; crop = null; file.value = ""; profFill(av, url, p.full_name || u.email); msg.textContent = "Saved.";
         });
       }).catch(function (e) { msg.textContent = (e && e.message) || "Could not save."; });
     });
@@ -1125,7 +1165,7 @@
     var pd = el("div", { class: "pd" });
     var head = el("div", { style: "display:flex;justify-content:space-between;align-items:center" }, el("h2", { text: "Settings" }), closeB);
     var row = el("div", { class: "prow" }); row.append(av, file);
-    pd.append(head, row,
+    pd.append(head, row, cropBox,
       profField("Name", name), profField("Phone", phone), profField("Email", mail),
       el("p", { class: "pnote", text: "Name and phone can only be changed by an admin." }),
       profField("Bio", bio), save, msg,
