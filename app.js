@@ -319,6 +319,7 @@
       h("h3", { text: pick.title || "" }),
       h("p", { text: [fmtDate(pick.when_date), pick.place].filter(Boolean).join(" · ") })
     );
+    box.setAttribute("data-date", pick.kind === "event" && pick.when_date ? pick.when_date : "");
   }
   function postCard(p) {
     var kind = ["event", "info", "photo"].indexOf(p.kind) > -1 ? p.kind : "info";
