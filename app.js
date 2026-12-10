@@ -498,31 +498,33 @@
     memMore.style.display = left > 0 ? "block" : "none";
     memMore.textContent = "View more (" + left + " more)";
   }
-  var memSort = "";
+var memSort = "";
+  var SORTS = [["", "Default"], ["az", "Name A to Z"], ["za", "Name Z to A"], ["old", "Oldest first"], ["new", "Newest first"]];
   function fmtDay(s) { if (!s) return ""; var d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); }
-  var SORTS = [["az", "Name A to Z"], ["za", "Name Z to A"], ["old", "Oldest first"], ["new", "Newest first"]];
+  function resetMembers() {
+    memSort = "";
+    ["#memberRoleF", "#memberTeamF", "#memberSearch"].forEach(function (s) { var e = $(s); if (e) e.value = ""; });
+    memLimit = 12; renderMembers();
+  }
   function sortWidget() {
-    var wrap = h("div", { id: "sortWrap", style: "position:relative;margin-left:auto" });
-    var ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"/></svg>';
-    var btn = h("button", { class: "btn btn-ghost btn-sm", type: "button", id: "sortBtn", "aria-label": "Sort members", "aria-haspopup": "true", "aria-expanded": "false", style: "display:inline-flex;align-items:center;gap:8px" });
-    btn.innerHTML = ico + "<span>Sort</span>";
+    var wrap = h("div", { style: "position:relative;margin-left:auto;display:flex;gap:8px;align-items:center" });
+    var rev = h("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Revert", onclick: resetMembers });
+    var btn = h("button", { class: "btn btn-ghost btn-sm", type: "button", "aria-label": "Sort members", "aria-haspopup": "true", style: "display:inline-flex;align-items:center;gap:8px" });
+    btn.innerHTML = '<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 2h16M1 7h11M1 12h6"/></svg>';
     var pop = null;
-    function close() { if (pop) { pop.remove(); pop = null; btn.setAttribute("aria-expanded", "false"); } }
-    function open() {
-      pop = h("div", { style: "position:absolute;right:0;top:calc(100% + 8px);min-width:210px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:6px;z-index:30" });
+    function close() { if (pop) { pop.remove(); pop = null; } }
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (pop) { close(); return; }
+      pop = h("div", { style: "position:absolute;right:0;top:calc(100% + 8px);min-width:190px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:6px;z-index:40" });
       SORTS.forEach(function (o) {
-        pop.append(h("button", { type: "button", class: "prof-item", text: (memSort === o[0] ? "✓ " : "") + o[1], onclick: function () { memSort = o[0]; memLimit = 12; close(); renderMembers(); } }));
+        pop.append(h("button", { type: "button", role: "menuitemradio", "aria-checked": memSort === o[0] ? "true" : "false", style: "display:block;width:100%;text-align:left;background:" + (memSort === o[0] ? "var(--soft)" : "none") + ";border:0;color:inherit;font:" + (memSort === o[0] ? "700" : "500") + " .92rem var(--body);padding:9px 12px;border-radius:9px;cursor:pointer", text: (memSort === o[0] ? "✓ " : "") + o[1], onclick: function () { memSort = o[0]; close(); memLimit = 12; renderMembers(); } }));
       });
-      pop.append(h("button", { type: "button", class: "prof-item out", text: "Revert / reset all", onclick: function () {
-        memSort = ""; memLimit = 12; close();
-        ["memberRoleF", "memberTeamF", "memberSearch"].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ""; });
-        renderMembers();
-      } }));
-      wrap.append(pop); btn.setAttribute("aria-expanded", "true");
-    }
-    btn.addEventListener("click", function (ev) { ev.stopPropagation(); if (pop) close(); else open(); });
+      wrap.append(pop);
+    });
     document.addEventListener("click", function (ev) { if (pop && !wrap.contains(ev.target)) close(); });
-    wrap.append(btn); return wrap;
+    wrap.append(rev, btn);
+    return wrap;
   }
   function renderMembers() {
     var g = $("#memberList"); g.replaceChildren();
@@ -532,7 +534,7 @@
     var order = { pending: 0, team: 1, visitor: 2, admin: 3, rejected: 4 };
     var qs = $("#memberSearch"), q = qs ? qs.value.trim().toLowerCase() : "";
     if (!$("#memberFilters")) {
-      var fb = h("div", { id: "memberFilters", style: "display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px" });
+      var fb = h("div", { id: "memberFilters", style: "display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px" });
       var fr = h("select", { id: "memberRoleF", "aria-label": "Filter by status" });
       [["", "All statuses"], ["pending", "Pending"], ["team", "Team"], ["visitor", "Visitor"], ["admin", "Admin"], ["rejected", "Declined"]].forEach(function (o) { fr.append(h("option", { value: o[0], text: o[1] })); });
       var ft = h("select", { id: "memberTeamF", "aria-label": "Filter by team role" });
@@ -621,7 +623,7 @@
       }
       g.append(h("article", { class: "post" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
-        h("div", { style: "display:flex;align-items:center;gap:12px;margin-top:8px" }, m.avatar_url ? h("img", { src: m.avatar_url, alt: "", style: "width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none" }) : null, h("h3", { style: "margin:0", text: m.full_name || "No name" })),
+        h("div", { style: "display:flex;align-items:center;gap:12px;margin:8px 0" }, m.avatar_url ? h("img", { src: m.avatar_url, alt: "", style: "width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none" }) : null, h("h3", { style: "margin:0", text: m.full_name || "No name" })),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
         h("p", { class: "meta", text: "Member since " + fmtDay(m.created_at) }),
