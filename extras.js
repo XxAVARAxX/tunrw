@@ -113,8 +113,12 @@
 
   /* ---------- German ---------- */
   var DE = {
+    "Send a message": "Nachricht senden", "What do you want to send?": "Was möchtest du senden?", "Meeting alert to team members": "Meeting-Hinweis an Teammitglieder",
+    "Title": "Titel", "Message": "Nachricht", "Date": "Datum", "Time": "Uhrzeit", "Place": "Ort", "Team": "Team", "All team members": "Alle Teammitglieder", "Send": "Senden", "Close": "Schließen",
+    "Sent to": "Gesendet an", "No one to send to yet.": "Noch keine Empfänger.", "Please add a title.": "Bitte gib einen Titel ein.", "Not allowed.": "Nicht erlaubt.",
+    "Mail is not set up yet.": "E-Mail ist noch nicht eingerichtet.", "Could not send. Try again.": "Senden fehlgeschlagen. Versuche es erneut.", "Only HR sees this button.": "Nur HR sieht diesen Button.",
     "Stay in the loop": "Bleib auf dem Laufenden", "Get a reminder the day before our events, and news about new ones. Free, and you can leave any time.": "Erhalte am Tag vorher eine Erinnerung an unsere Events und Neuigkeiten zu neuen. Kostenlos, jederzeit abbestellbar.",
-    "Your email": "Deine E-Mail", "Subscribe": "Abonnieren", "Event reminders": "Event-Erinnerungen", "News about new events": "Neuigkeiten zu neuen Events",
+    "Your email": "Deine E-Mail", "Subscribe": "Abonnieren", "Event reminders": "Event-Erinnerungen", "News about TunRW": "Neuigkeiten zu TunRW",
     "We only use your email for this newsletter. Every email has an unsubscribe link.": "Wir nutzen deine E-Mail nur für diesen Newsletter. Jede E-Mail enthält einen Abmelde-Link.",
     "Please enter a valid email.": "Bitte gib eine gültige E-Mail ein.", "Check your inbox and tap Confirm.": "Schau in dein Postfach und tippe auf Bestätigen.",
     "You are already subscribed.": "Du bist bereits angemeldet.", "Could not subscribe right now. Try again later.": "Anmeldung gerade nicht möglich. Versuche es später erneut.",
@@ -325,7 +329,7 @@
       var l = el("label"); var c = el("input", { type: "checkbox", name: name }); c.checked = true;
       l.appendChild(c); l.appendChild(document.createTextNode(T(label))); f.appendChild(l); return c;
     }
-    var ce = cb("events", "Event reminders"), cn = cb("news", "News about new events");
+    var ce = cb("events", "Event reminders"), cn = cb("news", "News about TunRW");
     var msg = el("div", { class: "nl-msg", role: "status", "aria-live": "polite" }); f.appendChild(msg);
     f.appendChild(el("small", { text: T("We only use your email for this newsletter. Every email has an unsubscribe link.") }));
     f.addEventListener("submit", function (e) {
@@ -350,6 +354,91 @@
       msg.textContent = T(m[1] === "ok" ? "You are subscribed. Thank you!" : m[1] === "bye" ? "You are unsubscribed." : "This link is not valid anymore.");
       setTimeout(function () { sec.scrollIntoView({ behavior: "smooth", block: "center" }); }, 600);
     }
+  }
+
+  /* ---------- HR send tool ---------- */
+  var nlHrOk = false;
+  function nlHrCheck() {
+    var sb = sbc(), host = document.querySelector("#newsletter .card");
+    if (!sb || !host) return;
+    sb.auth.getSession().then(function (r) {
+      var s = r.data && r.data.session;
+      if (!s) return null;
+      return sb.from("profiles").select("role,teams").eq("id", s.user.id).maybeSingle();
+    }).then(function (r) {
+      var p = r && r.data;
+      nlHrOk = !!p && (p.role === "admin" || (p.role === "team" && (p.teams || []).indexOf("hr") > -1));
+      var b = document.getElementById("hrSendBtn");
+      if (!nlHrOk) { if (b) b.remove(); return; }
+      if (b) return;
+      b = el("button", { type: "button", id: "hrSendBtn", class: "btn btn-ghost", "data-nt": "1", text: T("Send a message"), style: "margin-top:14px" });
+      b.addEventListener("click", hrDialog);
+      host.appendChild(b);
+    }).catch(function () { /* ignore */ });
+  }
+  function nlHrWatch() {
+    var tries = 0, h = setInterval(function () {
+      var sb = sbc();
+      if (sb) {
+        clearInterval(h);
+        nlHrCheck();
+        try { sb.auth.onAuthStateChange(function () { setTimeout(nlHrCheck, 400); }); } catch (e) { /* ignore */ }
+      } else if (++tries > 40) clearInterval(h);
+    }, 500);
+  }
+  function hrDialog() {
+    if (!nlHrOk || document.getElementById("hrSendBox")) return;
+    var cfg = window.TUNRW_CONFIG || {};
+    var ov = el("div", { id: "hrSendBox", "data-nt": "1", role: "dialog", "aria-modal": "true", style: "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px" });
+    var box = el("form", { novalidate: "novalidate", style: "background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:460px;max-height:90vh;overflow:auto;display:grid;gap:10px" });
+    var fs = "padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;width:100%";
+    box.appendChild(el("h3", { text: T("Send a message"), style: "margin:0" }));
+    box.appendChild(el("div", { text: T("What do you want to send?"), style: "font-weight:600" }));
+    var kinds = [["events", "Event reminders"], ["news", "News about TunRW"], ["meeting", "Meeting alert to team members"]], kind = "events", radios = [];
+    kinds.forEach(function (k, i) {
+      var l = el("label", { style: "display:flex;gap:8px;align-items:center" });
+      var r = el("input", { type: "radio", name: "hrkind", value: k[0] }); if (!i) r.checked = true;
+      r.addEventListener("change", function () { kind = k[0]; sync(); });
+      l.appendChild(r); l.appendChild(document.createTextNode(T(k[1]))); box.appendChild(l); radios.push(r);
+    });
+    function field(label, node) { var w = el("label", { style: "display:grid;gap:4px;font-size:14px" }); w.appendChild(document.createTextNode(T(label))); w.appendChild(node); box.appendChild(w); return w; }
+    var title = el("input", { type: "text", maxlength: "120", style: fs }); field("Title", title);
+    var msg = el("textarea", { rows: "4", maxlength: "2000", style: fs, "data-nt": "1" }); field("Message", msg);
+    var team = el("select", { style: fs });
+    team.appendChild(el("option", { value: "all", text: T("All team members") }));
+    Object.keys(TEAM_NAMES).forEach(function (k) { team.appendChild(el("option", { value: k, text: TEAM_NAMES[k] })); });
+    var wTeam = field("Team", team);
+    var date = el("input", { type: "date", style: fs }), time = el("input", { type: "text", maxlength: "40", placeholder: "18:00", style: fs }), place = el("input", { type: "text", maxlength: "120", style: fs });
+    var wDate = field("Date", date), wTime = field("Time", time), wPlace = field("Place", place);
+    function sync() { wTeam.style.display = kind === "meeting" ? "" : "none"; var d = kind === "news" ? "none" : ""; wDate.style.display = d; wTime.style.display = d; wPlace.style.display = d; }
+    sync();
+    var out = el("div", { role: "status", "aria-live": "polite", style: "font-weight:600;min-height:1.2em" }); box.appendChild(out);
+    var row = el("div", { style: "display:flex;gap:8px;justify-content:flex-end" });
+    var close = el("button", { type: "button", class: "btn btn-ghost", text: T("Close") });
+    var send = el("button", { type: "submit", class: "btn btn-red", text: T("Send") });
+    row.appendChild(close); row.appendChild(send); box.appendChild(row);
+    function shut() { ov.remove(); }
+    close.addEventListener("click", shut);
+    ov.addEventListener("click", function (e) { if (e.target === ov) shut(); });
+    box.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!title.value.trim()) { out.textContent = T("Please add a title."); return; }
+      var sb = sbc(); if (!sb) return;
+      send.disabled = true; out.textContent = "...";
+      sb.auth.getSession().then(function (r) {
+        var s = r.data && r.data.session; if (!s) throw new Error("auth");
+        return fetch(cfg.supabaseUrl + "/functions/v1/newsletter?a=send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey, Authorization: "Bearer " + s.access_token },
+          body: JSON.stringify({ kind: kind, title: title.value.trim(), message: msg.value.trim(), date: date.value, time: time.value.trim(), place: place.value.trim(), team: team.value })
+        });
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (d && d.ok) out.textContent = d.total ? T("Sent to") + " " + d.sent + "/" + d.total : T("No one to send to yet.");
+        else out.textContent = T(d && d.error === "forbidden" ? "Not allowed." : d && d.error === "mail" ? "Mail is not set up yet." : "Could not send. Try again.");
+      }).catch(function () { out.textContent = T("Could not send. Try again."); }).then(function () { send.disabled = false; });
+    });
+    document.addEventListener("keydown", function esc1(e) { if (e.key === "Escape") { shut(); document.removeEventListener("keydown", esc1); } });
+    ov.appendChild(box); document.body.appendChild(ov); title.focus();
   }
 
   /* ---------- language switch ---------- */
@@ -1482,6 +1571,7 @@
     langButton();
     contactBlock();
     newsletterBlock();
+    nlHrWatch();
     teamFormField();
     hints(document.body);
     new MutationObserver(function (muts) {
