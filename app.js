@@ -584,13 +584,13 @@ var memSort = "";
       var mine = state.session && m.id === state.session.user.id;
       var actions = h("div", { class: "member-actions" });
       if (!mine && m.role !== "admin") {
-        [["pending", "Pending"], ["visitor", "Visitor"], ["team", "Team"], ["rejected", "Reject"]].forEach(function (a) {
+        [["visitor", "Visitor"], ["pending", "Pending"], ["team", "Team"], ["rejected", "Reject"]].forEach(function (a) {
           var cur = m.role === a[0];
           actions.append(h("button", { class: "btn btn-sm " + (cur && a[0] === "team" ? "btn-red" : "btn-ghost"), type: "button", "aria-pressed": cur ? "true" : "false", style: cur && a[0] !== "team" ? "background:rgba(128,128,128,.3)" : "", text: a[1], onclick: function () { if (!cur) setRole(m.id, a[0]); } }));
         });
       }
       var chips = null;
-      if (!mine && m.role !== "admin" && m.role !== "rejected") {
+      if (!mine && (m.role === "pending" || m.role === "team")) {
         chips = h("div", { class: "member-actions" });
         TEAMS.forEach(function (t) {
           var on = (m.teams || []).indexOf(t[0]) > -1;
@@ -602,7 +602,7 @@ var memSort = "";
         });
       }
       var acc = null;
-      if (!mine && m.role !== "admin" && m.role !== "rejected" && m.role !== "pending") {
+      if (!mine && m.role === "team") {
         acc = h("div", { class: "member-actions" });
         ACCESS.forEach(function (a) {
           if (a[0] === "members" && !isAdmin()) return;
