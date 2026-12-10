@@ -1606,8 +1606,7 @@
     var tk = evTodayKey(), t0 = new Date(tk + "T00:00:00").getTime(), best = null, bd = 1e18;
     evRows.forEach(function (r) {
       if (!r.event_date) return;
-      var dd = Math.abs(new Date(r.event_date + "T00:00:00").getTime() - t0) + (r.event_date < tk ? 1 : 0);
-      if (dd < bd) { bd = dd; best = r.event_date; }
+      if (!best || r.event_date > best) best = r.event_date;
     });
     if (best) { var p = best.split("-"); evView = { y: +p[0], m: +p[1] - 1 }; evRenderCal(); }
     return best;
