@@ -1027,25 +1027,6 @@
     });
   }
 
-  /* latest-event circle opens the calendar on its date */
-  (function () {
-    var st = document.createElement("style"); st.textContent = ".disc{cursor:pointer}"; document.head.appendChild(st);
-    function go(d, n) {
-      if (!evLoaded || !document.getElementById("evCal")) { if (n < 40) setTimeout(function () { go(d, n + 1); }, 250); return; }
-      if (d) {
-        var p = d.split("-"); evView = { y: +p[0], m: +p[1] - 1 }; evRenderCal();
-        var c = document.getElementById("evCal"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" });
-      }
-    }
-    document.addEventListener("click", function (e) {
-      var disc = e.target.closest && e.target.closest(".disc"); if (!disc || e.target.closest("a,button")) return;
-      var box = document.getElementById("teaser"); var d = box && box.getAttribute("data-date") || "";
-      if (location.hash !== "#events") location.hash = "#events";
-      try { if (typeof evLoad === "function" && !evLoaded) evLoad(); } catch (x) {}
-      setTimeout(function () { go(d, 0); }, 150);
-    });
-  })();
-
   /* calendar */
   function evRenderCal() {
     var box = document.getElementById("evCal"); if (!box) return;
