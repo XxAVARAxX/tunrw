@@ -1110,8 +1110,41 @@
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") close(); });
     return wrap;
   }
+/* ---------- print member list (HR) ---------- */
+  function memTeamLabel(t) {
+    if (t === "hr") return "HR"; if (t === "ga") return "GA";
+    return String(t).replace(/_/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+  function memDay(s) { var d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : ""; }
+  function memPrintDo(state) {
+    var list = ((state && state.members) || []).slice().sort(function (a, b) { return (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" }); });
+    var rows = list.map(function (m, i) {
+      var access = (m.post_access || []).map(function (a) { return a === "leader" ? "Team leader" : memTeamLabel(a); }).join(", ");
+      return "<tr><td>" + (i + 1) + "</td><td>" + esc(m.full_name || "") + "</td><td>" + esc(m.email || "") + "</td><td>" + esc(m.phone || "") + "</td><td>" + esc(m.role || "") + "</td><td>" + esc((m.teams || []).map(memTeamLabel).join(", ")) + "</td><td>" + esc(access) + "</td><td>" + esc(memDay(m.created_at)) + "</td><td>" + esc(m.bio || "") + "</td></tr>";
+    }).join("");
+    var html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>TunRW member list</title><style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial,sans-serif;color:#000}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#555}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}tr{page-break-inside:avoid}</style></head><body><h1>TunRW Aachen - Member list</h1><p>Printed " + esc(memDay(new Date().toISOString())) + " - " + list.length + " members</p><table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Team roles</th><th>Access</th><th>Member since</th><th>Bio</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>";
+    var fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.append(fr);
+    var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+    var done = function () { fr.remove(); };
+    fr.contentWindow.onafterprint = done; setTimeout(done, 120000);
+    setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); }, 300);
+  }
+  function memPrint(state) {
+    var host = document.getElementById("p-members"); if (!host) return;
+    var p = state && state.profile;
+    var hr = !!p && (p.role === "admin" || (p.role === "team" && (p.teams || []).indexOf("hr") > -1));
+    var b = document.getElementById("memPrintBtn");
+    if (!hr) { if (b) b.remove(); return; }
+    if (b) return;
+    b = el("button", { id: "memPrintBtn", class: "btn btn-ghost btn-sm", type: "button", style: "margin-top:10px", text: "Print member list" });
+    b.addEventListener("click", function () { memPrintDo(profState); });
+    var msg = document.getElementById("memberMsg");
+    (msg && msg.parentNode ? msg.parentNode : host).append(b);
+  }
   window.TUNRW_PROF = function (state) {
-    profState = state;
+    profState = state; memPrint(state);
     var box = document.querySelector(".actions"); if (!box) return;
     var u = state && state.session && state.session.user, p = state && state.profile;
     var wrap = document.getElementById("profMenu");
