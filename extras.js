@@ -992,9 +992,153 @@
     p.then(function () { if (!evLoaded) evLoad(); else evRenderAll(); });
   };
 
-  /* ---------- start ---------- */
+/* ---------- profile menu ---------- */
+  var profState = null;
+  var PROF_ROLE = { pending: "Waiting for approval", visitor: "Visitor", team: "Team member", admin: "Admin", rejected: "Access declined" };
+  function profCss() {
+    document.head.append(el("style", { text:
+      "#logoutBtn{display:none!important}" +
+      ".prof{position:relative;display:inline-block}" +
+      ".prof-btn{width:40px;height:40px;border-radius:50%;border:2px solid var(--red);background:var(--soft);color:var(--ink);font:700 .95rem var(--display);cursor:pointer;padding:0;overflow:hidden;display:grid;place-items:center}" +
+      ".prof-btn img,.prof-av img{width:100%;height:100%;object-fit:cover;display:block}" +
+      ".prof-pop{position:absolute;right:0;top:calc(100% + 10px);min-width:230px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:8px;z-index:60;transform-origin:top right;animation:profIn .2s cubic-bezier(.22,.8,.3,1)}" +
+      "@keyframes profIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}" +
+      ".prof-who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}.prof-who b{display:block;overflow-wrap:anywhere}.prof-who span{font-size:.82rem;opacity:.7}" +
+      ".prof-item{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:500 .95rem var(--body);padding:10px 12px;border-radius:10px;cursor:pointer}.prof-item:hover{background:var(--soft)}.prof-item.out{color:var(--red)}" +
+      "#profDlg{border:1.5px solid var(--line);border-radius:20px;padding:0;width:min(480px,calc(100% - 32px));max-height:90vh;background:var(--paper);color:var(--ink)}" +
+      "#profDlg .pd{padding:22px;display:grid;gap:14px}#profDlg h2{margin:0;font-size:1.4rem}#profDlg h3{margin:10px 0 0;font-size:1.05rem}" +
+      "#profDlg label{display:grid;gap:6px;font-size:.85rem;font-weight:600}" +
+      "#profDlg input,#profDlg textarea{font:400 1rem var(--body);padding:.65rem .8rem;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);width:100%}" +
+      "#profDlg input:disabled{opacity:.6;background:var(--soft)}" +
+      "#profDlg .prof-av{width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--red);display:grid;place-items:center;background:var(--soft);font:700 1.6rem var(--display)}" +
+      "#profDlg .prow{display:flex;gap:14px;align-items:center}#profDlg .prow input{border:0;padding:0}" +
+      "#profDlg .pnote{font-size:.8rem;opacity:.65;margin:0}"
+    }));
+  }
+  function profInitials(n) {
+    var p = (n || "?").trim().split(/\s+/);
+    return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
+  }
+  function profFill(node, url, name) {
+    node.textContent = "";
+    if (url) node.append(el("img", { src: url, alt: "" })); else node.textContent = profInitials(name);
+  }
+  function profField(text, input) { var l = el("label"); l.append(text, input); return l; }
+  function profContact() {
+    location.hash = "#home";
+    setTimeout(function () { var c = document.getElementById("contact"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 450);
+  }
+  function profBuild() {
+    var pop = null;
+    var btn = el("button", { class: "prof-btn", type: "button", "aria-label": "Profile menu", "aria-haspopup": "true", "aria-expanded": "false" });
+    var wrap = el("div", { class: "prof", id: "profMenu" });
+    wrap.append(btn);
+    function close() { if (pop) { pop.remove(); pop = null; btn.setAttribute("aria-expanded", "false"); } }
+    function item(t, cls, fn) {
+      return el("button", { class: "prof-item " + cls, type: "button", role: "menuitem", text: t, onclick: function () { close(); fn(); } });
+    }
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (pop) { close(); return; }
+      var s = profState || {}, p = s.profile || {}, u = (s.session && s.session.user) || {};
+      var lab = PROF_ROLE[p.role] || "";
+      if (p.role === "team" && (p.post_access || []).indexOf("leader") > -1) lab = "Team leader";
+      var who = el("div", { class: "prof-who" }, el("b", { text: p.full_name || u.email || "" }), el("span", { text: lab }));
+      pop = el("div", { class: "prof-pop", role: "menu" }, who,
+        item("Settings", "", profSettings),
+        item("Contact", "", profContact),
+        item("Log out", "out", function () { var sb = sbc(); if (sb) sb.auth.signOut(); }));
+      wrap.append(pop); btn.setAttribute("aria-expanded", "true");
+    });
+    document.addEventListener("click", function (ev) { if (pop && !wrap.contains(ev.target)) close(); });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") close(); });
+    return wrap;
+  }
+  window.TUNRW_PROF = function (state) {
+    profState = state;
+    var box = document.querySelector(".actions"); if (!box) return;
+    var u = state && state.session && state.session.user, p = state && state.profile;
+    var wrap = document.getElementById("profMenu");
+    if (!u) { if (wrap) wrap.hidden = true; return; }
+    if (!wrap) { wrap = profBuild(); box.append(wrap); }
+    wrap.hidden = false;
+    profFill(wrap.querySelector(".prof-btn"), p && p.avatar_url, (p && p.full_name) || u.email);
+  };
+  function profSettings() {
+    var s = profState, sb = sbc(); if (!s || !s.session || !sb) return;
+    var u = s.session.user, p = s.profile || {};
+    var old = document.getElementById("profDlg"); if (old) old.remove();
+    var d = el("dialog", { id: "profDlg", "data-lenis-prevent": "", "aria-label": "Settings" });
+    var av = el("div", { class: "prof-av" }); profFill(av, p.avatar_url, p.full_name || u.email);
+    var file = el("input", { type: "file", accept: "image/*" });
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      if (f) { av.textContent = ""; av.append(el("img", { src: URL.createObjectURL(f), alt: "" })); }
+    });
+    var name = el("input", { type: "text", disabled: "" }); name.value = p.full_name || "";
+    var phone = el("input", { type: "text", disabled: "" }); phone.value = p.phone || "";
+    var mail = el("input", { type: "text", disabled: "" }); mail.value = u.email || "";
+    var bio = el("textarea", { maxlength: "500", rows: "4", placeholder: "Write a short bio" }); bio.value = p.bio || "";
+    var msg = el("p", { class: "form-msg", role: "status" });
+    var save = el("button", { class: "btn btn-red", type: "button", text: "Save profile" });
+    save.addEventListener("click", function () {
+      var f = file.files && file.files[0], up = Promise.resolve(p.avatar_url || null);
+      if (f) {
+        if (f.size > 5 * 1024 * 1024) { msg.textContent = "Photo must be under 5 MB."; return; }
+        var ext = ((f.name.split(".").pop() || "jpg") + "").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        var path = "avatars/" + u.id + "/" + Date.now() + "." + ext;
+        up = sb.storage.from("media").upload(path, f, { contentType: f.type, upsert: false }).then(function (r) {
+          if (r.error) throw r.error;
+          return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+        });
+      }
+      msg.textContent = "Saving...";
+      up.then(function (url) {
+        var b = bio.value.trim();
+        return sb.rpc("update_my_profile", { p_bio: b, p_avatar: url }).then(function (r) {
+          if (r.error) throw r.error;
+          s.profile = Object.assign({}, s.profile, { bio: b, avatar_url: url });
+          window.TUNRW_PROF(s); msg.textContent = "Saved.";
+        });
+      }).catch(function (e) { msg.textContent = (e && e.message) || "Could not save."; });
+    });
+    var oldp = el("input", { type: "password", autocomplete: "current-password" });
+    var newp = el("input", { type: "password", autocomplete: "new-password" });
+    var conf = el("input", { type: "password", autocomplete: "new-password" });
+    var pm = el("p", { class: "form-msg", role: "status" });
+    var pb = el("button", { class: "btn btn-ghost", type: "button", text: "Change password" });
+    pb.addEventListener("click", function () {
+      var o = oldp.value, n = newp.value;
+      if (!o || !n) { pm.textContent = "Fill all fields."; return; }
+      if (n.length < 6) { pm.textContent = "New password needs at least 6 characters."; return; }
+      if (n !== conf.value) { pm.textContent = "New passwords do not match."; return; }
+      pm.textContent = "Checking...";
+      sb.auth.signInWithPassword({ email: u.email, password: o }).then(function (r) {
+        if (r.error) { pm.textContent = "Old password is wrong."; return; }
+        return sb.auth.updateUser({ password: n }).then(function (r2) {
+          if (r2.error) { pm.textContent = r2.error.message; return; }
+          pm.textContent = "Password changed."; oldp.value = ""; newp.value = ""; conf.value = "";
+        });
+      }).catch(function (e) { pm.textContent = (e && e.message) || "Could not change password."; });
+    });
+    var closeB = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Close", onclick: function () { d.close(); } });
+    var pd = el("div", { class: "pd" });
+    var head = el("div", { style: "display:flex;justify-content:space-between;align-items:center" }, el("h2", { text: "Settings" }), closeB);
+    var row = el("div", { class: "prow" }); row.append(av, file);
+    pd.append(head, row,
+      profField("Name", name), profField("Phone", phone), profField("Email", mail),
+      el("p", { class: "pnote", text: "Name and phone can only be changed by an admin." }),
+      profField("Bio", bio), save, msg,
+      el("h3", { text: "Change password" }),
+      profField("Old password", oldp), profField("New password", newp), profField("Repeat new password", conf), pb, pm);
+    d.append(pd);
+    d.addEventListener("close", function () { d.remove(); });
+    document.body.append(d); d.showModal();
+  }
+
+    /* ---------- start ---------- */
   function init() {
-    css(); css2(); invCss(); evCss();
+    css(); css2(); invCss(); evCss(); profCss();
     langButton();
     contactBlock();
     teamFormField();
