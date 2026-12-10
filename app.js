@@ -498,6 +498,32 @@
     memMore.style.display = left > 0 ? "block" : "none";
     memMore.textContent = "View more (" + left + " more)";
   }
+  var memSort = "";
+  function fmtDay(s) { if (!s) return ""; var d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); }
+  var SORTS = [["az", "Name A to Z"], ["za", "Name Z to A"], ["old", "Oldest first"], ["new", "Newest first"]];
+  function sortWidget() {
+    var wrap = h("div", { id: "sortWrap", style: "position:relative;margin-left:auto" });
+    var ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"/></svg>';
+    var btn = h("button", { class: "btn btn-ghost btn-sm", type: "button", id: "sortBtn", "aria-label": "Sort members", "aria-haspopup": "true", "aria-expanded": "false", style: "display:inline-flex;align-items:center;gap:8px" });
+    btn.innerHTML = ico + "<span>Sort</span>";
+    var pop = null;
+    function close() { if (pop) { pop.remove(); pop = null; btn.setAttribute("aria-expanded", "false"); } }
+    function open() {
+      pop = h("div", { style: "position:absolute;right:0;top:calc(100% + 8px);min-width:210px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:6px;z-index:30" });
+      SORTS.forEach(function (o) {
+        pop.append(h("button", { type: "button", class: "prof-item", text: (memSort === o[0] ? "✓ " : "") + o[1], onclick: function () { memSort = o[0]; memLimit = 12; close(); renderMembers(); } }));
+      });
+      pop.append(h("button", { type: "button", class: "prof-item out", text: "Revert / reset all", onclick: function () {
+        memSort = ""; memLimit = 12; close();
+        ["memberRoleF", "memberTeamF", "memberSearch"].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ""; });
+        renderMembers();
+      } }));
+      wrap.append(pop); btn.setAttribute("aria-expanded", "true");
+    }
+    btn.addEventListener("click", function (ev) { ev.stopPropagation(); if (pop) close(); else open(); });
+    document.addEventListener("click", function (ev) { if (pop && !wrap.contains(ev.target)) close(); });
+    wrap.append(btn); return wrap;
+  }
   function renderMembers() {
     var g = $("#memberList"); g.replaceChildren();
     var pend = state.members.filter(function (m) { return m.role === "pending"; }).length;
@@ -506,7 +532,7 @@
     var order = { pending: 0, team: 1, visitor: 2, admin: 3, rejected: 4 };
     var qs = $("#memberSearch"), q = qs ? qs.value.trim().toLowerCase() : "";
     if (!$("#memberFilters")) {
-      var fb = h("div", { id: "memberFilters", style: "display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px" });
+      var fb = h("div", { id: "memberFilters", style: "display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px" });
       var fr = h("select", { id: "memberRoleF", "aria-label": "Filter by status" });
       [["", "All statuses"], ["pending", "Pending"], ["team", "Team"], ["visitor", "Visitor"], ["admin", "Admin"], ["rejected", "Declined"]].forEach(function (o) { fr.append(h("option", { value: o[0], text: o[1] })); });
       var ft = h("select", { id: "memberTeamF", "aria-label": "Filter by team role" });
@@ -514,7 +540,7 @@
       TEAMS.forEach(function (o) { ft.append(h("option", { value: o[0], text: o[1] })); });
       ft.append(h("option", { value: "__leader", text: "Team leaders" }));
       [fr, ft].forEach(function (s) { s.addEventListener("change", function () { memLimit = 12; renderMembers(); }); fb.append(s); });
-      g.parentNode.insertBefore(fb, g);
+      fb.append(sortWidget()); g.parentNode.insertBefore(fb, g);
     }
     var rf = ($("#memberRoleF") || {}).value || "", tf = ($("#memberTeamF") || {}).value || "";
     var list = state.members.filter(function (m) {
@@ -524,7 +550,12 @@
       return true;
     }).filter(function (m) { return !q || ((m.full_name || "") + " " + (m.email || "") + " " + (m.phone || "")).toLowerCase().indexOf(q) > -1; });
     if ((q || rf || tf) && !list.length) { g.append(h("div", { class: "empty", text: "No member found." })); updMore(0); return; }
-    var sorted = list.slice().sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1); });
+    var sorted = list.slice().sort(function (a, b) {
+      if (memSort === "az" || memSort === "za") { var c = (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" }); return memSort === "az" ? c : -c; }
+      if (memSort === "old") return a.created_at < b.created_at ? -1 : 1;
+      if (memSort === "new") return a.created_at < b.created_at ? 1 : -1;
+      return (order[a.role] - order[b.role]) || (a.created_at < b.created_at ? 1 : -1);
+    });
     updMore(sorted.length);
     sorted.slice(0, memLimit).forEach(function (m) {
       var mine = state.session && m.id === state.session.user.id;
@@ -590,9 +621,11 @@
       }
       g.append(h("article", { class: "post" }, h("div", { class: "pad" },
         h("div", null, h("span", { class: "pill " + (m.role === "pending" ? "pill-event" : "pill-info"), text: m.role })),
-        h("h3", { text: m.full_name || "No name" }),
+        h("div", { style: "display:flex;align-items:center;gap:12px;margin-top:8px" }, m.avatar_url ? h("img", { src: m.avatar_url, alt: "", style: "width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none" }) : null, h("h3", { style: "margin:0", text: m.full_name || "No name" })),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
+        h("p", { class: "meta", text: "Member since " + fmtDay(m.created_at) }),
+        m.bio ? h("p", { class: "meta", text: m.bio }) : null,
         det
       )));
     });
@@ -611,7 +644,7 @@
     } else bar.hidden = true;
     [["#sponsorComposer", canSponsors()], ["#merchComposer", canMerch()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage() || meetRoles().length > 0]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
-  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); if (window.TUNRW_INV) window.TUNRW_INV(state); if (window.TUNRW_EVT) window.TUNRW_EVT(state); }
+  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); if (window.TUNRW_INV) window.TUNRW_INV(state); if (window.TUNRW_EVT) window.TUNRW_EVT(state); if (window.TUNRW_PROF) window.TUNRW_PROF(state); }
 
   /* ---------- data ---------- */
   function loadPublic() {
