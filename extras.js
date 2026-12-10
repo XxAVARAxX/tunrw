@@ -1324,9 +1324,107 @@
     d.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); discGo(); } });
   }
 
+  /* ---------- image crop everywhere ---------- */
+  function imgCropCss() {
+    document.head.append(el("style", { text:
+      "#imgCropDlg{border:1.5px solid var(--line);border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));max-height:92vh;background:var(--paper);color:var(--ink)}" +
+      "#imgCropDlg .pd{padding:20px;display:grid;gap:14px;justify-items:center}#imgCropDlg h2{margin:0;font-size:1.3rem;justify-self:start}" +
+      "#imgCropDlg .asp{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}" +
+      "#imgCropDlg .asp button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}" +
+      "#imgCropDlg input[type=range]{width:100%;max-width:300px}" +
+      "#imgCropDlg .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}"
+    }));
+  }
+  function imgCrop(file, aspect, done) {
+    var d = el("dialog", { id: "imgCropDlg", "data-lenis-prevent": "", "aria-label": "Crop photo" });
+    var url = URL.createObjectURL(file);
+    var BW = 320, BH = 240, asp = aspect, zoom = 1, ox = 0, oy = 0, nw = 0, nh = 0, base = 1, finished = false;
+    var img = el("img", { alt: "", draggable: "false", style: "position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none" });
+    var box = el("div", { style: "position:relative;overflow:hidden;border-radius:12px;border:2px solid var(--red);background:var(--soft);cursor:grab;touch-action:none" });
+    box.append(img);
+    function draw() {
+      if (!nw) return;
+      var s = base * zoom, w = nw * s, h = nh * s, mx = Math.max(0, (w - BW) / 2), my = Math.max(0, (h - BH) / 2);
+      ox = Math.min(mx, Math.max(-mx, ox)); oy = Math.min(my, Math.max(-my, oy));
+      img.style.width = w + "px"; img.style.height = h + "px";
+      img.style.left = ((BW - w) / 2 + ox) + "px"; img.style.top = ((BH - h) / 2 + oy) + "px";
+    }
+    function size() {
+      BW = asp >= 1 ? 320 : Math.round(300 * asp); BH = Math.round(BW / asp);
+      box.style.width = BW + "px"; box.style.height = BH + "px";
+      if (nw) base = Math.max(BW / nw, BH / nh);
+      ox = 0; oy = 0; draw();
+    }
+    img.onload = function () { nw = img.naturalWidth; nh = img.naturalHeight; size(); };
+    img.src = url;
+    var zr = el("input", { type: "range", min: "1", max: "4", step: "0.01", value: "1", "aria-label": "Zoom" });
+    zr.addEventListener("input", function () { zoom = parseFloat(zr.value) || 1; draw(); });
+    var drag = null;
+    box.addEventListener("pointerdown", function (ev) { drag = { x: ev.clientX, y: ev.clientY, ox: ox, oy: oy }; box.setPointerCapture(ev.pointerId); box.style.cursor = "grabbing"; });
+    box.addEventListener("pointermove", function (ev) { if (!drag) return; ox = drag.ox + ev.clientX - drag.x; oy = drag.oy + ev.clientY - drag.y; draw(); });
+    function end() { drag = null; box.style.cursor = "grab"; }
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    box.addEventListener("wheel", function (ev) {
+      ev.preventDefault(); zoom = Math.min(4, Math.max(1, zoom + (ev.deltaY < 0 ? 0.08 : -0.08))); zr.value = String(zoom); draw();
+    }, { passive: false });
+    var chips = el("div", { class: "asp" }), cb = [];
+    [["1:1", 1], ["4:3", 4 / 3], ["16:9", 16 / 9], ["3:4", 3 / 4]].forEach(function (a) {
+      var b = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: a[0], "aria-pressed": Math.abs(a[1] - asp) < 0.01 ? "true" : "false" });
+      b.addEventListener("click", function () {
+        asp = a[1]; cb.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); size();
+      });
+      cb.push(b); chips.append(b);
+    });
+    function finish(res) {
+      if (finished) return; finished = true;
+      try { d.close(); } catch (e) { }
+      d.remove(); URL.revokeObjectURL(url); done(res);
+    }
+    var use = el("button", { class: "btn btn-red", type: "button", text: "Use photo" });
+    use.addEventListener("click", function () {
+      var outW = asp >= 1 ? 1600 : Math.round(1600 * asp), outH = Math.round(outW / asp), f = outW / BW;
+      var s = base * zoom, w = nw * s, h = nh * s;
+      var cv = document.createElement("canvas"); cv.width = outW; cv.height = outH;
+      var cx = cv.getContext("2d"), png = file.type === "image/png";
+      if (!png) { cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, outW, outH); }
+      cx.drawImage(img, ((BW - w) / 2 + ox) * f, ((BH - h) / 2 + oy) * f, w * f, h * f);
+      cv.toBlob(function (b) {
+        if (!b) { finish(file); return; }
+        var base0 = (file.name || "photo").replace(/\.[^.]+$/, "");
+        finish(new File([b], base0 + (png ? ".png" : ".jpg"), { type: png ? "image/png" : "image/jpeg" }));
+      }, png ? "image/png" : "image/jpeg", 0.9);
+    });
+    var orig = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Use original" });
+    orig.addEventListener("click", function () { finish(file); });
+    var cancel = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Cancel" });
+    cancel.addEventListener("click", function () { finish(null); });
+    d.addEventListener("close", function () { finish(null); });
+    var pd = el("div", { class: "pd" });
+    pd.append(el("h2", { text: "Crop photo" }), chips, box, zr, el("p", { style: "margin:0;font-size:.8rem;opacity:.65", text: "Drag to move. Use the slider to zoom." }));
+    var acts = el("div", { class: "acts" }); acts.append(use, orig, cancel); pd.append(acts);
+    d.append(pd); document.body.append(d); d.showModal();
+  }
+  function imgCropInit() {
+    imgCropCss();
+    document.addEventListener("change", function (ev) {
+      var inp = ev.target;
+      if (!inp || inp.tagName !== "INPUT" || inp.type !== "file" || inp._skipCrop || inp.multiple) return;
+      if (inp.closest("#profDlg, #imgCropDlg")) return;
+      if (!/image/.test(inp.accept || "")) return;
+      var f = inp.files && inp.files[0];
+      if (!f || !/^image\/(png|jpe?g|webp)$/.test(f.type)) return;
+      ev.stopImmediatePropagation();
+      imgCrop(f, inp.closest(".evm-card") ? 1 : 4 / 3, function (res) {
+        if (!res) { inp.value = ""; return; }
+        if (res !== f) { var dt = new DataTransfer(); dt.items.add(res); inp.files = dt.files; }
+        inp._skipCrop = true; inp.dispatchEvent(new Event("change", { bubbles: true })); inp._skipCrop = false;
+      });
+    }, true);
+  }
+
     /* ---------- start ---------- */
   function init() {
-    css(); css2(); invCss(); evCss(); profCss(); discCss(); discLink();
+    css(); css2(); invCss(); evCss(); profCss(); discCss(); discLink(); imgCropInit();
     langButton();
     contactBlock();
     teamFormField();
