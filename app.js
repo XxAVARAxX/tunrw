@@ -507,22 +507,43 @@ var memSort = "";
     memLimit = 12; renderMembers();
   }
   function sortWidget() {
+    var ICON = '<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 2h16M1 7h11M1 12h6"/></svg>';
     var wrap = h("div", { style: "position:relative;margin-left:auto;display:flex;gap:8px;align-items:center" });
-    var rev = h("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Revert", onclick: resetMembers });
-    var btn = h("button", { class: "btn btn-ghost btn-sm", type: "button", "aria-label": "Sort members", "aria-haspopup": "true", style: "display:inline-flex;align-items:center;gap:8px" });
-    btn.innerHTML = '<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 2h16M1 7h11M1 12h6"/></svg>';
+    var btn = h("button", { class: "btn btn-ghost btn-sm", type: "button", "aria-label": "Sort and filter members", "aria-haspopup": "true", style: "display:inline-flex;align-items:center;gap:8px" });
+    function nAct() { return (memSort ? 1 : 0) + (($("#memberRoleF") || {}).value ? 1 : 0) + (($("#memberTeamF") || {}).value ? 1 : 0); }
+    function updBtn() {
+      var n = nAct();
+      btn.innerHTML = ICON + (n ? '<b style="background:var(--red);color:#fff;border-radius:999px;padding:0 7px;font-size:.75rem">' + n + "</b>" : "");
+    }
+    var rev = h("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Revert", onclick: function () { resetMembers(); updBtn(); } });
     var pop = null;
     function close() { if (pop) { pop.remove(); pop = null; } }
+    function sect(t) { return h("p", { style: "margin:8px 12px 2px;font:700 .72rem var(--body);letter-spacing:.06em;text-transform:uppercase;opacity:.6", text: t }); }
+    function opt(label, on, fn) {
+      return h("button", { type: "button", role: "menuitemradio", "aria-checked": on ? "true" : "false", style: "display:block;width:100%;text-align:left;background:" + (on ? "var(--soft)" : "none") + ";border:0;color:inherit;font:" + (on ? "700" : "500") + " .92rem var(--body);padding:8px 12px;border-radius:9px;cursor:pointer", text: (on ? "✓ " : "") + label, onclick: function () { fn(); close(); memLimit = 12; renderMembers(); updBtn(); } });
+    }
+    function selOpts(id) {
+      var s = $(id); var out = [];
+      if (!s) return out;
+      [].slice.call(s.options).forEach(function (o) {
+        out.push(opt(o.text, s.value === o.value, function () { s.value = o.value; }));
+      });
+      return out;
+    }
     btn.addEventListener("click", function (ev) {
       ev.stopPropagation();
       if (pop) { close(); return; }
-      pop = h("div", { style: "position:absolute;right:0;top:calc(100% + 8px);min-width:190px;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:6px;z-index:40" });
-      SORTS.forEach(function (o) {
-        pop.append(h("button", { type: "button", role: "menuitemradio", "aria-checked": memSort === o[0] ? "true" : "false", style: "display:block;width:100%;text-align:left;background:" + (memSort === o[0] ? "var(--soft)" : "none") + ";border:0;color:inherit;font:" + (memSort === o[0] ? "700" : "500") + " .92rem var(--body);padding:9px 12px;border-radius:9px;cursor:pointer", text: (memSort === o[0] ? "✓ " : "") + o[1], onclick: function () { memSort = o[0]; close(); memLimit = 12; renderMembers(); } }));
-      });
+      pop = h("div", { style: "position:absolute;right:0;top:calc(100% + 8px);min-width:210px;max-height:70vh;overflow:auto;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:6px;z-index:40" });
+      pop.append(sect("Sort by"));
+      SORTS.forEach(function (o) { pop.append(opt(o[1], memSort === o[0], function () { memSort = o[0]; })); });
+      pop.append(sect("Status"));
+      selOpts("#memberRoleF").forEach(function (n) { pop.append(n); });
+      pop.append(sect("Team role"));
+      selOpts("#memberTeamF").forEach(function (n) { pop.append(n); });
       wrap.append(pop);
     });
     document.addEventListener("click", function (ev) { if (pop && !wrap.contains(ev.target)) close(); });
+    updBtn();
     wrap.append(rev, btn);
     return wrap;
   }
@@ -541,7 +562,7 @@ var memSort = "";
       ft.append(h("option", { value: "", text: "All team roles" }));
       TEAMS.forEach(function (o) { ft.append(h("option", { value: o[0], text: o[1] })); });
       ft.append(h("option", { value: "__leader", text: "Team leaders" }));
-      [fr, ft].forEach(function (s) { s.addEventListener("change", function () { memLimit = 12; renderMembers(); }); fb.append(s); });
+      [fr, ft].forEach(function (s) { s.addEventListener("change", function () { memLimit = 12; renderMembers(); }); s.style.display = "none"; fb.append(s); });
       fb.append(sortWidget()); g.parentNode.insertBefore(fb, g);
     }
     var rf = ($("#memberRoleF") || {}).value || "", tf = ($("#memberTeamF") || {}).value || "";
