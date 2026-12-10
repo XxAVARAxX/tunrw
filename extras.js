@@ -1034,9 +1034,7 @@
       if (!evLoaded || !document.getElementById("evCal")) { if (n < 40) setTimeout(function () { go(d, n + 1); }, 250); return; }
       if (d) {
         var p = d.split("-"); evView = { y: +p[0], m: +p[1] - 1 }; evRenderCal();
-        var list = evRows.filter(function (r) { return r.event_date === d; });
         var c = document.getElementById("evCal"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" });
-        if (list.length) setTimeout(function () { evDay(d, list); }, 250);
       }
     }
     document.addEventListener("click", function (e) {
