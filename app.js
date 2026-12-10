@@ -693,11 +693,35 @@ var memSort = "";
         h("div", { style: "display:flex;align-items:center;gap:12px;margin:8px 0" }, m.avatar_url ? h("img", { src: m.avatar_url, alt: "", style: "width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none" }) : null, h("h3", { style: "margin:0", text: m.full_name || "No name" })),
         h("p", { class: "meta", text: m.email || "" }),
         h("p", { class: "meta", text: m.phone || "" }),
-        h("p", { class: "meta", text: "Member since " + fmtDay(m.created_at) }),
+        sinceRow(m),
         m.bio ? h("p", { class: "meta", text: m.bio }) : null,
         det
       )));
     });
+  }
+  function sinceRow(m) {
+    var p = h("p", { class: "meta" });
+    function show() {
+      p.replaceChildren("Member since " + fmtDay(m.created_at) + " ");
+      if (!canManage()) return;
+      p.append(h("button", { class: "link-btn", type: "button", text: "Edit", onclick: edit }));
+    }
+    function edit() {
+      var d = new Date(m.created_at), v = isNaN(d) ? "" : d.toISOString().slice(0, 10);
+      var inp = h("input", { type: "date", value: v, style: "padding:6px 8px;border-radius:8px" });
+      var msg = h("span", { class: "meta" });
+      var ok = h("button", { class: "link-btn", type: "button", text: "Save", onclick: function () {
+        if (!inp.value) return;
+        msg.textContent = "Saving…";
+        sb.rpc("set_member_since", { p_id: m.id, p_day: inp.value }).then(function (r) {
+          if (r.error) { msg.textContent = "Not allowed."; return; }
+          m.created_at = inp.value + "T12:00:00+00:00"; show();
+        });
+      } });
+      var no = h("button", { class: "link-btn", type: "button", text: "Cancel", onclick: show });
+      p.replaceChildren("Member since ", inp, " ", ok, " ", no, " ", msg);
+    }
+    show(); return p;
   }
   function renderAuth() {
     var u = state.session ? state.session.user : null;
