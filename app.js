@@ -229,13 +229,13 @@
     }
     if (pillAnim) { pl = parseFloat(getComputedStyle(pill).left) || pl; pw = parseFloat(getComputedStyle(pill).width) || pw; pillAnim.cancel(); }
     if (Math.abs(l1 - pl) < 1 && Math.abs(w1 - pw) < 1) return;
-    var right = l1 > pl, stretchL = right ? pl : l1, stretchW = right ? (l1 + w1 - pl) : (pl + pw - l1);
+    var right = l1 > pl, K = 0.22, stretchL = right ? pl : pl - K * (pl - l1), stretchW = right ? pw + K * (l1 + w1 - pl - pw) : pw + K * (pl - l1);
     var dist = Math.min(1, Math.abs(l1 - pl) / 300);
     pillAnim = pill.animate([
       { left: pl + "px", width: pw + "px", transform: "scale(1,1)", easing: "cubic-bezier(.25,.9,.3,1)" },
-      { left: stretchL + "px", width: stretchW + "px", transform: "scale(1," + (1 - 0.12 * (0.4 + dist)).toFixed(3) + ")", offset: 0.42, easing: "cubic-bezier(.3,1.7,.5,1)" },
+      { left: stretchL + "px", width: stretchW + "px", transform: "scale(1," + (1 - 0.04 * (0.4 + dist)).toFixed(3) + ")", offset: 0.42, easing: "cubic-bezier(.3,1.2,.5,1)" },
       { left: l1 + "px", width: w1 + "px", transform: "scale(1,1)" }
-    ], { duration: 620, fill: "forwards" });
+    ], { duration: 440, fill: "forwards" });
     var started = pillAnim, tl = l1, tw = w1;
     started.onfinish = function () { pill.style.left = tl + "px"; pill.style.width = tw + "px"; started.cancel(); if (pillAnim === started) pillAnim = null; pl = tl; pw = tw; };
     pl = l1; pw = w1;
