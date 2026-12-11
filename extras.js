@@ -1377,6 +1377,26 @@
     return String(t).replace(/_/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   }
   function memDay(s) { var d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : ""; }
+  function memPrintMobile(html) {
+    var old = document.getElementById("memPrintView"); if (old) old.remove();
+    var ob = document.getElementById("memPrintBar"); if (ob) ob.remove();
+    var os = document.getElementById("memPrintCss"); if (os) os.remove();
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var css = doc.querySelector("style").textContent.replace(/@page\{[^}]*\}/, "").replace("body{", ".w{");
+    var host = document.createElement("div"); host.id = "memPrintView";
+    var sr = host.attachShadow({ mode: "open" });
+    sr.innerHTML = "<style>" + css + ".w{background:#fff;overflow-x:auto}@media screen{table{min-width:900px}}@media print{.w{overflow:visible}}</style><div class='w'>" + doc.body.innerHTML + "</div>";
+    var st = document.createElement("style"); st.id = "memPrintCss";
+    st.textContent = "#memPrintView{position:fixed;inset:0;z-index:99998;background:#fff;overflow:auto;padding:60px 12px 12px}#memPrintBar{position:fixed;left:0;right:0;top:0;z-index:99999;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 12px;background:#111;color:#fff}@media print{@page{size:A4 landscape;margin:12mm}body>*:not(#memPrintView){display:none!important}#memPrintBar{display:none!important}#memPrintView{position:static;padding:0;overflow:visible}}";
+    var bar = document.createElement("div"); bar.id = "memPrintBar";
+    var pr = document.createElement("button"); pr.type = "button"; pr.className = "btn btn-sm btn-red"; pr.textContent = "Print / Save as PDF";
+    var cl = document.createElement("button"); cl.type = "button"; cl.className = "btn btn-sm btn-ghost"; cl.style.color = "#fff"; cl.textContent = "Close";
+    pr.addEventListener("click", function () { window.print(); });
+    cl.addEventListener("click", function () { host.remove(); bar.remove(); st.remove(); });
+    bar.append(pr, cl);
+    document.head.append(st); document.body.append(host, bar);
+    setTimeout(function () { try { window.print(); } catch (e) { /* use the button */ } }, 400);
+  }
   function memPrintDo(state) {
     var list = ((state && state.members) || []).slice().sort(function (a, b) { return (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" }); });
     var rows = list.map(function (m, i) {
@@ -1384,6 +1404,7 @@
       return "<tr><td>" + (i + 1) + "</td><td>" + esc(m.full_name || "") + "</td><td>" + esc(m.email || "") + "</td><td>" + esc(m.phone || "") + "</td><td>" + esc(m.role || "") + "</td><td>" + esc((m.teams || []).map(memTeamLabel).join(", ")) + "</td><td>" + esc(access) + "</td><td>" + esc(memDay(m.created_at)) + "</td><td>" + esc(m.bio || "") + "</td></tr>";
     }).join("");
     var html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>TunRW member list</title><style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial,sans-serif;color:#000}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#555}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}tr{page-break-inside:avoid}</style></head><body><h1>TunRW Aachen - Member list</h1><p>Printed " + esc(memDay(new Date().toISOString())) + " - " + list.length + " members</p><table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Team roles</th><th>Access</th><th>Member since</th><th>Bio</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>";
+    if (matchMedia("(pointer:coarse)").matches) { memPrintMobile(html); return; }
     var fr = document.createElement("iframe");
     fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.append(fr);
