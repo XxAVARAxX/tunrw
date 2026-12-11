@@ -394,7 +394,7 @@
         h("h3", { text: m.name || "" }),
         m.body ? h("div", { class: "md", style: "overflow-wrap:anywhere", md: m.body }) : null,
         m.price ? h("p", { style: "font-weight:700", text: m.price }) : null,
-        h("a", { class: "btn btn-red", target: "_blank", rel: "noopener noreferrer", href: "https://wa.me/4915510188082?text=" + encodeURIComponent(msg), text: "Order on WhatsApp" }),
+        h("a", { class: "btn btn-red", target: "_blank", rel: "noopener noreferrer", href: "https://wa.me/21626223523?text=" + encodeURIComponent(msg), text: "Order on WhatsApp" }),
         canMerch() && state.merchReady ? rowActions("merch", m) : null));
     });
   }
