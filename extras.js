@@ -2193,49 +2193,57 @@
     var isTeam = !!p && (p.role === "team" || p.role === "admin");
     host.textContent = "";
     if (!isTeam || !sb) return;
-    var hr = p.role === "admin" || (p.teams || []).indexOf("hr") > -1;
+    var myTeams = p.teams || [];
+    var hr = p.role === "admin" || myTeams.indexOf("hr") > -1;
     cardCss();
-    host.append(el("div", { class: "sec-head", style: "margin-top:40px" }, el("h2", { text: "Protocol files" })));
+    var TEAMS = [["hr", "HR"], ["ga", "GA"], ["sponsor", "Sponsor"], ["events", "Events"], ["media", "Media"], ["nawarni", "Nawarni"]];
     var msg = el("p", { class: "form-msg", role: "status" });
-    var inp = el("input", { type: "file", multiple: "", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip", style: "display:none" });
-    var up = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Upload PDF or file" });
-    up.addEventListener("click", function () { inp.click(); });
-    inp.addEventListener("change", function () {
-      var files = Array.prototype.slice.call(inp.files || []); inp.value = "";
+    function upload(files, team, btn) {
       if (!files.length) return;
-      up.disabled = true; msg.textContent = "Uploading…";
+      btn.disabled = true; msg.textContent = "Uploading…";
       files.reduce(function (pr, f) {
         return pr.then(function () {
           if (f.size > 20 * 1048576) { msg.textContent = f.name + " is bigger than 20 MB."; return; }
           var safe = f.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80), path = uid + "/" + Date.now() + "-" + safe;
           return sb.storage.from("protocol-files").upload(path, f, { contentType: f.type || "application/octet-stream" }).then(function (r) {
             if (r.error) { msg.textContent = "Upload failed."; return; }
-            return sb.from("protocol_files").insert({ name: f.name, path: path, size: f.size, mime: f.type || null, uploader_name: p.full_name || "" }).then(function (r2) { if (r2.error) msg.textContent = "Could not save the file entry."; });
+            return sb.from("protocol_files").insert({ name: f.name, path: path, size: f.size, mime: f.type || null, uploader_name: p.full_name || "", team: team }).then(function (r2) { if (r2.error) msg.textContent = "Could not save the file entry."; });
           });
         });
-      }, Promise.resolve()).then(function () { up.disabled = false; if (/^Uploading/.test(msg.textContent)) msg.textContent = "Uploaded."; pfLoad(true); });
-    });
-    host.append(el("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px" }, up, inp, el("span", { class: "meta", text: "PDF, Word, Excel, images. Up to 20 MB each. Only team members can open them." })), msg);
-    var list = el("div");
-    if (!pfLoaded) list.append(el("p", { class: "meta", text: "Loading…" }));
-    else if (!pfRows.length) list.append(el("p", { class: "meta", text: "No files yet." }));
-    pfRows.forEach(function (r) {
-      var open = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Open" });
-      open.addEventListener("click", function () {
-        var w = window.open("", "_blank");
-        sb.storage.from("protocol-files").createSignedUrl(r.path, 300).then(function (s) {
-          if (s.error || !s.data) { if (w) w.close(); msg.textContent = "Could not open the file."; return; }
-          if (w) w.location.href = s.data.signedUrl; else location.href = s.data.signedUrl;
+      }, Promise.resolve()).then(function () { btn.disabled = false; if (/^Uploading/.test(msg.textContent)) msg.textContent = "Uploaded."; pfLoad(true); });
+    }
+    TEAMS.forEach(function (tm) {
+      var key = tm[0], rows = pfRows.filter(function (r) { return (r.team || "nawarni") === key; });
+      var canUp = hr || myTeams.indexOf(key) > -1;
+      var head = el("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:26px 0 10px" }, el("h3", { style: "margin:0", text: "Protocol files · " + tm[1] }));
+      if (canUp) {
+        var inp = el("input", { type: "file", multiple: "", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip", style: "display:none" });
+        var up = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Upload PDF or file" });
+        up.addEventListener("click", function () { inp.click(); });
+        inp.addEventListener("change", function () { var fl = Array.prototype.slice.call(inp.files || []); inp.value = ""; upload(fl, key, up); });
+        head.append(up, inp);
+      }
+      host.append(head);
+      if (!pfLoaded) host.append(el("p", { class: "meta", text: "Loading…" }));
+      else if (!rows.length) host.append(el("p", { class: "meta", text: "No files yet." }));
+      rows.forEach(function (r) {
+        var open = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Open" });
+        open.addEventListener("click", function () {
+          var w = window.open("", "_blank");
+          sb.storage.from("protocol-files").createSignedUrl(r.path, 300).then(function (s) {
+            if (s.error || !s.data) { if (w) w.close(); msg.textContent = "Could not open the file."; return; }
+            if (w) w.location.href = s.data.signedUrl; else location.href = s.data.signedUrl;
+          });
         });
+        var act = el("div", { class: "cd-act" }, open);
+        if (hr || r.uploaded_by === uid) act.append(el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Delete", onclick: function () {
+          if (!window.confirm("Delete " + r.name + "?")) return;
+          sb.storage.from("protocol-files").remove([r.path]).then(function () { return sb.from("protocol_files").delete().eq("id", r.id); }).then(function () { pfLoad(true); });
+        } }));
+        host.append(el("div", { class: "cd-row" }, el("div", { class: "cd-name" }, el("div", { text: r.name }), el("div", { class: "meta", text: pfSize(r.size) + " · " + (r.uploader_name || "Team") + " · " + memDay(r.created_at) })), act));
       });
-      var act = el("div", { class: "cd-act" }, open);
-      if (hr || r.uploaded_by === uid) act.append(el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Delete", onclick: function () {
-        if (!window.confirm("Delete " + r.name + "?")) return;
-        sb.storage.from("protocol-files").remove([r.path]).then(function () { return sb.from("protocol_files").delete().eq("id", r.id); }).then(function () { pfLoad(true); });
-      } }));
-      list.append(el("div", { class: "cd-row" }, el("div", { class: "cd-name" }, el("div", { text: r.name }), el("div", { class: "meta", text: pfSize(r.size) + " · " + (r.uploader_name || "Team") + " · " + memDay(r.created_at) })), act));
     });
-    host.append(list);
+    host.append(msg);
   }
   function pfLoad(force) {
     var sb = sbc(); if (!sb || pfBusy) return;
