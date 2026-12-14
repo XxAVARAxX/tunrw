@@ -1915,7 +1915,7 @@
   function cardsRender() {
     var host = document.getElementById("cardsBody"); if (!host) return;
     var sb = sbc();
-    var list = ((cardsSt && cardsSt.members) || []).filter(function (m) { return m.role === "visitor" || m.role === "team" || m.role === "admin"; })
+    var list = ((cardsSt && cardsSt.members) || []).filter(function (m) { return m.role === "team" || m.role === "admin"; })
       .sort(function (a, b) { return (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" }); });
     host.textContent = "";
     if (!list.length) return;
