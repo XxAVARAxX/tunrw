@@ -1309,6 +1309,170 @@
     p.then(function () { if (!evLoaded) evLoad(); else evRenderAll(); });
   };
 
+  /* ---------- event check-in QR + attendance charts ---------- */
+  var ATT_BASE = "https://tunrw.com/#checkin/";
+  var attCan = false, attUid = null, attSel = "", attStats = [], attTimes = [], attTimer = null, attBusy = false, attBuilt = false;
+  function attDevice() {
+    var k = "tunrw-device", v = "";
+    try { v = localStorage.getItem(k) || ""; } catch (e) { v = ""; }
+    if (!v) {
+      v = "d" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      try { localStorage.setItem(k, v); } catch (e) { /* ignore */ }
+    }
+    return v.slice(0, 60);
+  }
+  function attCheckin(id) {
+    var sb = sbc(); if (!sb) return;
+    cardCss();
+    var old = document.getElementById("attDlg"); if (old) old.remove();
+    var dlg = el("dialog", { id: "attDlg", class: "mc-dlg", "aria-label": "Event check-in" });
+    var box = el("div", { class: "mc" }, el("div", { class: "mc-bad" }, el("h2", { text: "Checking you in…" })));
+    dlg.append(box); document.body.append(dlg);
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    function close() {
+      try { dlg.close(); } catch (e) { /* ignore */ }
+      dlg.remove();
+      if (/^#checkin\//.test(location.hash)) { try { history.replaceState(null, "", location.pathname + location.search + "#home"); } catch (e) { /* ignore */ } }
+    }
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
+    sb.rpc("event_checkin", { p_event: id, p_device: attDevice() }).then(function (r) {
+      var d = r && r.data; box.textContent = "";
+      var closeBtn = el("button", { class: "mc-x", type: "button", text: "Close", onclick: close });
+      var top = el("div", { class: "mc-top" }, el("b", { text: "TunRW" }), el("span", { text: "EVENT CHECK-IN" }));
+      if (!d || r.error || !d.ok) {
+        var msg = "This check-in link is not valid.";
+        if (d && d.error === "closed") msg = "Check-in for this event is not open right now.";
+        box.append(el("div", { class: "mc-bad" }, el("h2", { text: d && d.title ? d.title : "Check-in" }), el("p", { text: msg })), closeBtn);
+        return;
+      }
+      var body = el("div", { class: "mc-body", style: "padding-top:26px" },
+        el("div", { style: "font-size:3rem;line-height:1;color:#1c7a3d", text: "✓" }),
+        el("h2", { text: d.already ? "You are already counted" : "Welcome!" }),
+        el("p", { class: "mc-kv", text: d.title }),
+        el("p", { class: "mc-ok", text: d.already ? "Your check-in was saved before. Enjoy the event!" : "You are checked in. Enjoy the event!" }));
+      box.append(top, body, closeBtn);
+    });
+  }
+  function attHash() {
+    var m = /^#checkin\/([0-9a-fA-F-]{36})$/.exec(location.hash || "");
+    if (m) attCheckin(m[1]);
+  }
+  window.addEventListener("hashchange", attHash);
+  window.addEventListener("load", function () { setTimeout(attHash, 500); });
+
+  function attPrintHtml(html) {
+    if (matchMedia("(pointer:coarse)").matches) { memPrintMobile(html); return; }
+    var fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.append(fr);
+    var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+    var done = function () { fr.remove(); };
+    fr.contentWindow.onafterprint = done; setTimeout(done, 120000);
+    setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); }, 400);
+  }
+  function attBars(items, hl) {
+    var n = items.length; if (!n) return "";
+    var slot = 46, pad = 30, W = Math.max(320, n * slot + pad * 2), H = 200, base = H - 46, top = 24;
+    var max = 1; items.forEach(function (it) { if (it.value > max) max = it.value; });
+    var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:100%;min-width:" + Math.min(W, 900) + "px;height:auto;display:block' role='img'>";
+    s += "<line x1='" + pad + "' y1='" + base + "' x2='" + (W - pad) + "' y2='" + base + "' stroke='currentColor' stroke-opacity='.25'/>";
+    items.forEach(function (it, i) {
+      var bh = Math.round(it.value / max * (base - top)), x = pad + i * slot + 6, y = base - bh, on = i === hl;
+      s += "<rect x='" + x + "' y='" + y + "' width='" + (slot - 12) + "' height='" + Math.max(bh, it.value ? 2 : 0) + "' rx='5' fill='" + (on ? "#D7141A" : "rgba(215,20,26,.45)") + "'><title>" + esc(it.label + ": " + it.value) + "</title></rect>";
+      s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (y - 6) + "' text-anchor='middle' font-size='12' font-weight='700' fill='currentColor'>" + it.value + "</text>";
+      var lb = it.label.length > 9 ? it.label.slice(0, 8) + "…" : it.label;
+      s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (base + 16) + "' text-anchor='middle' font-size='10.5' fill='currentColor' fill-opacity='.75'>" + esc(lb) + "</text>";
+      if (it.sub) s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (base + 30) + "' text-anchor='middle' font-size='9.5' fill='currentColor' fill-opacity='.55'>" + esc(it.sub) + "</text>";
+    });
+    return s + "</svg>";
+  }
+  function attBuckets(times) {
+    if (!times.length) return [];
+    var ts = times.map(function (t) { return new Date(t).getTime(); }).sort(function (a, b) { return a - b; });
+    var span = ts[ts.length - 1] - ts[0], step = span <= 6 * 3600e3 ? 900e3 : span <= 48 * 3600e3 ? 3600e3 : 86400e3;
+    var start = Math.floor(ts[0] / step) * step, cnt = Math.floor((ts[ts.length - 1] - start) / step) + 1;
+    if (cnt > 60) { step = 86400e3; start = Math.floor(ts[0] / step) * step; cnt = Math.floor((ts[ts.length - 1] - start) / step) + 1; }
+    var out = [], i;
+    for (i = 0; i < cnt; i++) {
+      var d = new Date(start + i * step);
+      out.push({ value: 0, label: step >= 86400e3 ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) });
+    }
+    ts.forEach(function (t) { var k = Math.floor((t - start) / step); if (out[k]) out[k].value++; });
+    return out;
+  }
+  function attEvLabel(r) { return (r.title || "Event") + " (" + (r.event_date || "") + ")"; }
+  function attLoad() {
+    var sb = sbc(); if (!sb || !attCan || attBusy) return;
+    attBusy = true;
+    var q1 = sb.rpc("attendance_stats");
+    var q2 = attSel ? sb.rpc("attendance_times", { p_event: attSel }) : Promise.resolve({ data: [] });
+    Promise.all([q1, q2]).then(function (r) {
+      attBusy = false;
+      attStats = (r[0] && r[0].data) || [];
+      attTimes = ((r[1] && r[1].data) || []).map(function (x) { return x.ts; });
+      attRender();
+    }, function () { attBusy = false; });
+  }
+  function attRender() {
+    var host = document.getElementById("evAttend"); if (!host) return;
+    host.hidden = !attCan;
+    if (!attCan) { host.textContent = ""; return; }
+    cardCss();
+    if (!attStats.length) { host.textContent = ""; host.append(el("div", { class: "sec-head" }, el("h2", { text: "Visitor check-in" })), el("p", { class: "meta", text: "Add an event to the calendar first. Then its check-in QR code shows up here." })); return; }
+    if (!attSel || !attStats.some(function (s) { return s.event_id === attSel; })) {
+      var today = new Date().toISOString().slice(0, 10), pick = null;
+      attStats.forEach(function (s) { if (!pick && s.event_date >= today) pick = s; });
+      attSel = (pick || attStats[attStats.length - 1]).event_id;
+      attTimes = []; attLoad(); return;
+    }
+    var cur = attStats.filter(function (s) { return s.event_id === attSel; })[0];
+    var link = ATT_BASE + attSel;
+    host.textContent = "";
+    var sel = el("select", { class: "msearch", "aria-label": "Event", style: "max-width:100%;min-width:0" });
+    attStats.slice().reverse().forEach(function (s) { var o = el("option", { value: s.event_id, text: attEvLabel(s) }); if (s.event_id === attSel) o.selected = true; sel.append(o); });
+    sel.addEventListener("change", function () { attSel = sel.value; attTimes = []; attRender(); attLoad(); });
+    var qrBox = el("div", { style: "width:200px;height:200px;background:#fff;border-radius:14px;padding:6px;flex:none;display:grid;place-items:center;color:#555;font-size:.8rem", text: "QR…" });
+    loadQr().then(function () { qrBox.textContent = ""; qrBox.innerHTML = qrSvg(link, 188); }).catch(function () { qrBox.textContent = "QR tool not loaded"; });
+    var cp = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Copy link" });
+    cp.addEventListener("click", function () {
+      function ok() { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy link"; }, 1500); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, function () { window.prompt("Copy this link", link); }); else window.prompt("Copy this link", link);
+    });
+    var pr = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Print QR poster" });
+    pr.addEventListener("click", function () {
+      loadQr().then(function () {
+        attPrintHtml("<!doctype html><html><head><meta charset='utf-8'><title>Check-in QR</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#000;text-align:center;margin:0}h1{font-size:40px;margin:30px 0 6px}h2{font-size:24px;margin:0 0 20px;font-weight:400}.q svg{width:150mm;height:150mm}p{font-size:20px;margin:14px 0 0}</style></head><body><h1>" + esc(cur.title) + "</h1><h2>" + esc(cur.event_date) + "</h2><div class='q'>" + qrSvg(link, 600) + "</div><p><b>Scan to check in</b></p><p style='font-size:14px;color:#555'>" + esc(link.replace("https://", "")) + "</p></body></html>");
+      });
+    });
+    var info = el("div", { style: "flex:1 1 240px;min-width:0" },
+      el("div", { class: "meta", text: "People checked in" }),
+      el("div", { style: "font:800 3.4rem Space Grotesk,Arial,sans-serif;line-height:1.05;color:var(--red)", text: String(cur.total) }),
+      el("p", { class: "meta", text: "Show this QR code at the entrance. Each visitor scans it once with their phone. Check-in works from the day before until two days after the event." }),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" }, pr, cp));
+    var top = el("div", { class: "card", style: "padding:18px;display:flex;gap:22px;flex-wrap:wrap;align-items:center" }, qrBox, info);
+    var idx = 0; var items = attStats.map(function (s, i) { if (s.event_id === attSel) idx = i; return { label: s.title || "Event", sub: (s.event_date || "").slice(5), value: Number(s.total) }; });
+    var c1 = el("div", { class: "card", style: "padding:16px;margin-top:16px" }, el("h3", { style: "margin:0 0 10px", text: "Visitors per event" }), el("div", { style: "overflow-x:auto", "data-lenis-prevent": "" }));
+    c1.lastChild.innerHTML = attBars(items, idx);
+    var b = attBuckets(attTimes);
+    var c2 = el("div", { class: "card", style: "padding:16px;margin-top:16px" }, el("h3", { style: "margin:0 0 10px", text: "Check-ins over time: " + cur.title }));
+    if (!b.length) c2.append(el("p", { class: "meta", text: "No check-ins yet." }));
+    else { var w = el("div", { style: "overflow-x:auto", "data-lenis-prevent": "" }); w.innerHTML = attBars(b, -1); c2.append(w); }
+    host.append(el("div", { class: "sec-head" }, el("h2", { text: "Visitor check-in" })), el("p", { class: "meta", text: "Only the Events team leader and HR can see this." }), el("div", { style: "margin:12px 0" }, sel), top, c1, c2);
+  }
+  function attInit(state) {
+    var sb = sbc(); if (!sb || !document.getElementById("evAttend")) return;
+    var uid = state && state.session ? state.session.user.id : "";
+    if (uid !== attUid) {
+      attUid = uid; attCan = false; attStats = []; attTimes = []; attSel = "";
+      if (uid) {
+        Promise.resolve(sb.rpc("can_see_attendance")).then(function (r) { attCan = !!(r && r.data === true); attRender(); if (attCan) attLoad(); }, function () { attCan = false; });
+      } else attRender();
+    }
+    if (!attTimer) attTimer = setInterval(function () { if (attCan && document.body.dataset.page === "events" && !document.hidden) attLoad(); }, 20000);
+  }
+  var _evtPrev = window.TUNRW_EVT;
+  window.TUNRW_EVT = function (state) { if (_evtPrev) _evtPrev(state); attInit(state); };
+
 /* ---------- profile menu ---------- */
   var profState = null;
   var PROF_ROLE = { pending: "Waiting for approval", visitor: "Visitor", team: "Team member", admin: "Admin", rejected: "Access declined" };
