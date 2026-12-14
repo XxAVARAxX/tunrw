@@ -1372,15 +1372,15 @@
   }
   function attBars(items, hl) {
     var n = items.length; if (!n) return "";
-    var slot = 46, pad = 30, W = Math.max(320, n * slot + pad * 2), H = 200, base = H - 46, top = 24;
+    var slot = 64, pad = 24, W = Math.max(300, n * slot + pad * 2), H = 200, base = H - 46, top = 24;
     var max = 1; items.forEach(function (it) { if (it.value > max) max = it.value; });
-    var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:100%;min-width:" + Math.min(W, 900) + "px;height:auto;display:block' role='img'>";
+    var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:" + W + "px;max-width:100%;height:auto;display:block' role='img'>";
     s += "<line x1='" + pad + "' y1='" + base + "' x2='" + (W - pad) + "' y2='" + base + "' stroke='currentColor' stroke-opacity='.25'/>";
     items.forEach(function (it, i) {
       var bh = Math.round(it.value / max * (base - top)), x = pad + i * slot + 6, y = base - bh, on = i === hl;
       s += "<rect x='" + x + "' y='" + y + "' width='" + (slot - 12) + "' height='" + Math.max(bh, it.value ? 2 : 0) + "' rx='5' fill='" + (on ? "#D7141A" : "rgba(215,20,26,.45)") + "'><title>" + esc(it.label + ": " + it.value) + "</title></rect>";
       s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (y - 6) + "' text-anchor='middle' font-size='12' font-weight='700' fill='currentColor'>" + it.value + "</text>";
-      var lb = it.label.length > 9 ? it.label.slice(0, 8) + "…" : it.label;
+      var lb = it.label.length > 11 ? it.label.slice(0, 10) + "…" : it.label;
       s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (base + 16) + "' text-anchor='middle' font-size='10.5' fill='currentColor' fill-opacity='.75'>" + esc(lb) + "</text>";
       if (it.sub) s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (base + 30) + "' text-anchor='middle' font-size='9.5' fill='currentColor' fill-opacity='.55'>" + esc(it.sub) + "</text>";
     });
