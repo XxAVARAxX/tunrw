@@ -1360,6 +1360,16 @@
   window.addEventListener("hashchange", attHash);
   window.addEventListener("load", function () { setTimeout(attHash, 500); });
 
+function attPosterHtml(title, dateStr, link, qr) {
+  var wave = "<svg class='bg' viewBox='0 0 210 296' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='g1' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#d4161c'/><stop offset='1' stop-color='#ef3a3f'/></linearGradient><linearGradient id='g2' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#e4e4e6'/><stop offset='1' stop-color='#ffffff'/></linearGradient></defs>" +
+    "<path d='M0 0H210V10C160 12 128 40 78 54C42 64 12 80 0 108Z' fill='url(#g1)'/>" +
+    "<path d='M0 108C12 80 42 64 78 54C128 40 160 12 210 10V24C168 28 138 54 92 68C52 80 18 98 0 132Z' fill='url(#g2)'/>" +
+    "<path d='M0 132C18 98 52 80 92 68C138 54 168 28 210 24V27C170 32 140 58 96 72C56 84 22 104 0 138Z' fill='#cfcfd3' opacity='.55'/>" +
+    "<path d='M210 196C200 232 176 262 128 278C92 289 48 292 0 296H210Z' fill='url(#g1)'/>" +
+    "<path d='M210 222C196 250 168 274 124 286C92 293 52 295 20 296H210Z' fill='#a10f14' opacity='.55'/></svg>";
+  return "<!doctype html><html><head><meta charset='utf-8'><title>Check-in QR</title><style>@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;600&display=swap');@page{size:A4;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Inter,Arial,sans-serif;color:#141010}.pg{position:relative;width:210mm;height:296mm;overflow:hidden;background:#fff;text-align:center}.bg{position:absolute;left:0;top:0;width:210mm;height:296mm}.br{position:absolute;left:14mm;top:11mm;color:#fff;font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;font-size:7mm;letter-spacing:.3mm;text-align:left}.br small{display:block;font-family:Inter,Arial,sans-serif;font-weight:500;font-size:3mm;letter-spacing:.5mm;opacity:.9;margin-top:1mm}.c{position:absolute;left:18mm;right:18mm;top:60mm}.k{font-weight:600;font-size:3.6mm;letter-spacing:1.4mm;color:#d4161c;margin:0 0 4mm}h1{font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;font-size:15mm;line-height:1.05;margin:0;letter-spacing:-.3mm}.d{display:inline-block;margin-top:6mm;padding:2mm 7mm;border-radius:10mm;background:#141010;color:#fff;font-weight:600;font-size:4.4mm}.card{display:inline-block;margin-top:8mm;padding:7mm;background:#fff;border:1.2mm solid #d4161c;border-radius:9mm}.card svg{display:block;width:80mm;height:80mm}.s{font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;font-size:9mm;letter-spacing:1.2mm;color:#d4161c;margin:7mm 0 0}.t{font-size:4mm;color:#555;margin:2mm 0 0}.l{font-size:3.3mm;color:#888;margin:3mm 0 0}</style></head><body><div class='pg'>" + wave +
+    "<div class='br'>TunRW<small>TUNISIAN RELATIONS' WINDOW E.V. · AACHEN</small></div><div class='c'><p class='k'>EVENT CHECK-IN</p><h1>" + title + "</h1><div class='d'>" + dateStr + "</div><br><div class='card'>" + qr + "</div><p class='s'>SCAN TO CHECK IN</p><p class='t'>Open your phone camera and point it at the code</p><p class='l'>" + link + "</p></div></div></body></html>";
+}
   function attPrintHtml(html) {
     if (matchMedia("(pointer:coarse)").matches) { memPrintMobile(html); return; }
     var fr = document.createElement("iframe");
@@ -1368,7 +1378,7 @@
     var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
     var done = function () { fr.remove(); };
     fr.contentWindow.onafterprint = done; setTimeout(done, 120000);
-    setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); }, 400);
+    setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); }, 1300);
   }
   function attBars(items, hl) {
     var n = items.length; if (!n) return "";
@@ -1458,7 +1468,7 @@
     var pr = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Print QR poster" });
     pr.addEventListener("click", function () {
       loadQr().then(function () {
-        attPrintHtml("<!doctype html><html><head><meta charset='utf-8'><title>Check-in QR</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#000;text-align:center;margin:0}h1{font-size:40px;margin:30px 0 6px}h2{font-size:24px;margin:0 0 20px;font-weight:400}.q svg{width:150mm;height:150mm}p{font-size:20px;margin:14px 0 0}</style></head><body><h1>" + esc(cur.title) + "</h1><h2>" + esc(cur.event_date) + "</h2><div class='q'>" + qrSvg(link, 600) + "</div><p><b>Scan to check in</b></p><p style='font-size:14px;color:#555'>" + esc(link.replace("https://", "")) + "</p></body></html>");
+        attPrintHtml(attPosterHtml(esc(cur.title), esc(new Date(cur.event_date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })), esc(link.replace("https://", "")), qrSvg(link, 600)));
       });
     });
     var info = el("div", { style: "flex:1 1 240px;min-width:0" },
