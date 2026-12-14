@@ -2190,64 +2190,70 @@
   var pfObs = null;
   function pfRender() {
     var host = document.getElementById("protoFiles"); if (host) host.textContent = "";
-    var grid = document.getElementById("teamInfo"); if (!grid) return;
+    Array.prototype.forEach.call(document.querySelectorAll("#teamInfo .pf-box"), function (b) { b.remove(); });
+    if (!pfObs && window.MutationObserver) {
+      pfObs = new MutationObserver(function () { var d = document.getElementById("teamDlg"); if (d && !d.querySelector(".pf-box")) pfRender(); });
+      pfObs.observe(document.body, { childList: true });
+    }
+    var dlg = document.getElementById("teamDlg"); if (!dlg) return;
+    var old = dlg.querySelector(".pf-box"); if (old) old.remove();
     var sb = sbc(), p = pfSt && pfSt.profile, uid = pfSt && pfSt.session ? pfSt.session.user.id : "";
-    if (!pfObs && window.MutationObserver) { pfObs = new MutationObserver(function () { pfRender(); }); pfObs.observe(grid, { childList: true }); }
-    var isTeam = !!p && (p.role === "team" || p.role === "admin");
-    Array.prototype.forEach.call(grid.children, function (card) {
-      var old = card.querySelector(".pf-box"); if (old) old.remove();
-      if (!isTeam || !sb) return;
-      var pill = card.querySelector(".pill-event"), pad = card.querySelector(".pad") || card;
-      var key = pill ? pill.textContent.trim().toLowerCase() : "";
-      if (!key) return;
-      var myTeams = p.teams || [];
-      var hr = p.role === "admin" || myTeams.indexOf("hr") > -1;
-      var canUp = hr || myTeams.indexOf(key) > -1;
-      var rows = pfRows.filter(function (r) { return (r.team || "nawarni") === key; });
-      var box = el("div", { class: "pf-box", style: "margin-top:14px;padding-top:12px;border-top:1px solid rgba(128,128,128,.3)" });
-      box.addEventListener("click", function (ev) { ev.stopPropagation(); });
-      var msg = el("p", { class: "meta", style: "margin:6px 0 0", role: "status" });
-      if (canUp) {
-        var inp = el("input", { type: "file", multiple: "", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip", style: "display:none" });
-        var up = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Upload PDF or file" });
-        up.addEventListener("click", function (ev) { ev.stopPropagation(); inp.click(); });
-        inp.addEventListener("change", function () {
-          var files = Array.prototype.slice.call(inp.files || []); inp.value = "";
-          if (!files.length) return;
-          up.disabled = true; msg.textContent = "Uploading…";
-          files.reduce(function (pr, f) {
-            return pr.then(function () {
-              if (f.size > 20 * 1048576) { msg.textContent = f.name + " is bigger than 20 MB."; return; }
-              var safe = f.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80), path = uid + "/" + Date.now() + "-" + safe;
-              return sb.storage.from("protocol-files").upload(path, f, { contentType: f.type || "application/octet-stream" }).then(function (r) {
-                if (r.error) { msg.textContent = "Upload failed."; return; }
-                return sb.from("protocol_files").insert({ name: f.name, path: path, size: f.size, mime: f.type || null, uploader_name: p.full_name || "", team: key }).then(function (r2) { if (r2.error) msg.textContent = "Could not save the file entry."; });
-              });
-            });
-          }, Promise.resolve()).then(function () { pfLoad(true); });
-        });
-        box.append(up, inp);
-      }
-      rows.forEach(function (r) {
-        var open = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Open" });
-        open.addEventListener("click", function () {
-          var w = window.open("", "_blank");
-          sb.storage.from("protocol-files").createSignedUrl(r.path, 300).then(function (s) {
-            if (s.error || !s.data) { if (w) w.close(); msg.textContent = "Could not open the file."; return; }
-            if (w) w.location.href = s.data.signedUrl; else location.href = s.data.signedUrl;
-          });
-        });
-        var act = el("div", { style: "display:flex;gap:6px" }, open);
-        if (hr || r.uploaded_by === uid) act.append(el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Delete", onclick: function () {
-          if (!window.confirm("Delete " + r.name + "?")) return;
-          sb.storage.from("protocol-files").remove([r.path]).then(function () { return sb.from("protocol_files").delete().eq("id", r.id); }).then(function () { pfLoad(true); });
-        } }));
-        box.append(el("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px" },
-          el("div", { style: "min-width:0;overflow-wrap:anywhere" }, el("div", { style: "font-weight:600;font-size:14px", text: r.name }), el("div", { class: "meta", text: pfSize(r.size) + " · " + memDay(r.created_at) })), act));
-      });
-      box.append(msg);
-      pad.append(box);
+    if (!p || !(p.role === "team" || p.role === "admin") || !sb) return;
+    var form = dlg.querySelector(".dlg-form"); if (!form) return;
+    var h2 = form.querySelector("h2"), title = h2 ? h2.textContent.trim() : "", key = "";
+    Array.prototype.forEach.call(document.querySelectorAll("#teamInfo > *"), function (c) {
+      var h3 = c.querySelector("h3"), pill = c.querySelector(".pill-event");
+      if (!key && h3 && pill && h3.textContent.trim() === title) key = pill.textContent.trim().toLowerCase();
     });
+    if (!key) return;
+    var myTeams = p.teams || [];
+    var hr = p.role === "admin" || myTeams.indexOf("hr") > -1;
+    var canUp = hr || myTeams.indexOf(key) > -1;
+    var rows = pfRows.filter(function (r) { return (r.team || "nawarni") === key; });
+    var box = el("div", { class: "pf-box", style: "margin-top:18px;padding-top:14px;border-top:1px solid rgba(128,128,128,.3)" });
+    box.append(el("h3", { style: "margin:0 0 10px", text: "Files" }));
+    var msg = el("p", { class: "meta", style: "margin:8px 0 0", role: "status" });
+    if (canUp) {
+      var inp = el("input", { type: "file", multiple: "", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip", style: "display:none" });
+      var up = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Upload PDF or file" });
+      up.addEventListener("click", function () { inp.click(); });
+      inp.addEventListener("change", function () {
+        var files = Array.prototype.slice.call(inp.files || []); inp.value = "";
+        if (!files.length) return;
+        up.disabled = true; msg.textContent = "Uploading…";
+        files.reduce(function (pr, f) {
+          return pr.then(function () {
+            if (f.size > 20 * 1048576) { msg.textContent = f.name + " is bigger than 20 MB."; return; }
+            var safe = f.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80), path = uid + "/" + Date.now() + "-" + safe;
+            return sb.storage.from("protocol-files").upload(path, f, { contentType: f.type || "application/octet-stream" }).then(function (r) {
+              if (r.error) { msg.textContent = "Upload failed."; return; }
+              return sb.from("protocol_files").insert({ name: f.name, path: path, size: f.size, mime: f.type || null, uploader_name: p.full_name || "", team: key }).then(function (r2) { if (r2.error) msg.textContent = "Could not save the file entry."; });
+            });
+          });
+        }, Promise.resolve()).then(function () { pfLoad(true); });
+      });
+      box.append(up, inp);
+    }
+    if (!rows.length) box.append(el("p", { class: "meta", style: "margin:10px 0 0", text: "No files yet." }));
+    rows.forEach(function (r) {
+      var open = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Open" });
+      open.addEventListener("click", function () {
+        var w = window.open("", "_blank");
+        sb.storage.from("protocol-files").createSignedUrl(r.path, 300).then(function (s) {
+          if (s.error || !s.data) { if (w) w.close(); msg.textContent = "Could not open the file."; return; }
+          if (w) w.location.href = s.data.signedUrl; else location.href = s.data.signedUrl;
+        });
+      });
+      var act = el("div", { style: "display:flex;gap:6px" }, open);
+      if (hr || r.uploaded_by === uid) act.append(el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Delete", onclick: function () {
+        if (!window.confirm("Delete " + r.name + "?")) return;
+        sb.storage.from("protocol-files").remove([r.path]).then(function () { return sb.from("protocol_files").delete().eq("id", r.id); }).then(function () { pfLoad(true); });
+      } }));
+      box.append(el("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px" },
+        el("div", { style: "min-width:0;overflow-wrap:anywhere" }, el("div", { style: "font-weight:600;font-size:14px", text: r.name }), el("div", { class: "meta", text: pfSize(r.size) + " · " + (r.uploader_name || "Team") + " · " + memDay(r.created_at) })), act));
+    });
+    box.append(msg);
+    form.append(box);
   }
   function pfLoad(force) {
     var sb = sbc(); if (!sb || pfBusy) return;
