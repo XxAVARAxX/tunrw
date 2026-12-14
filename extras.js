@@ -1372,13 +1372,14 @@
   }
   function attBars(items, hl) {
     var n = items.length; if (!n) return "";
-    var slot = 80, padL = 30, padR = 30, W = Math.max(300, (n - 1) * slot + padL + padR + 60), H = 200, base = H - 46, top = 28;
+    var slot = 80, padL = 46, padR = 30, W = Math.max(300, (n - 1) * slot + padL + padR + 60), H = 200, base = H - 46, top = 28;
     var max = 1; items.forEach(function (it) { if (it.value > max) max = it.value; });
+    var tstep = Math.max(1, Math.ceil(max / 3)), tmax = tstep * 3;
     var inner = W - padL - padR, step = n > 1 ? inner / (n - 1) : 0;
     function X(i) { return n > 1 ? padL + i * step : W / 2; }
-    function Y(v) { return base - Math.round(v / max * (base - top)); }
+    function Y(v) { return base - Math.round(v / tmax * (base - top)); }
     var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:" + W + "px;max-width:100%;height:auto;display:block' role='img'>", k, i, pts = [];
-    for (k = 0; k <= 3; k++) { var gy = base - k * (base - top) / 3; s += "<line x1='" + padL + "' y1='" + gy + "' x2='" + (W - padR) + "' y2='" + gy + "' stroke='currentColor' stroke-opacity='" + (k ? ".1" : ".25") + "'/>"; }
+    for (k = 0; k <= 3; k++) { var gy = base - k * (base - top) / 3; s += "<line x1='" + padL + "' y1='" + gy + "' x2='" + (W - padR) + "' y2='" + gy + "' stroke='currentColor' stroke-opacity='" + (k ? ".1" : ".25") + "'/>" + "<text x='" + (padL - 8) + "' y='" + (gy + 4) + "' text-anchor='end' font-size='11' fill='currentColor' fill-opacity='.7'>" + (k * tstep) + "</text>"; }
     for (i = 0; i < n; i++) pts.push(X(i) + "," + Y(items[i].value));
     if (n > 1) {
       s += "<path d='M" + X(0) + "," + base + " L" + pts.join(" L") + " L" + X(n - 1) + "," + base + " Z' fill='rgba(215,20,26,.13)'/>";
@@ -1387,10 +1388,9 @@
     items.forEach(function (it, j) {
       var on = j === hl, x = X(j), y = Y(it.value);
       s += "<circle cx='" + x + "' cy='" + y + "' r='" + (on ? 6 : 4) + "' fill='#D7141A' stroke='#fff' stroke-width='" + (on ? 2 : 1.5) + "'><title>" + esc(it.label + ": " + it.value) + "</title></circle>";
-      s += "<text x='" + x + "' y='" + (y - 11) + "' text-anchor='middle' font-size='12' font-weight='700' fill='currentColor'>" + it.value + "</text>";
       var lb = it.label.length > 12 ? it.label.slice(0, 11) + "…" : it.label;
       s += "<text x='" + x + "' y='" + (base + 17) + "' text-anchor='middle' font-size='10.5' fill='currentColor' fill-opacity='.75'>" + esc(lb) + "</text>";
-      if (it.sub) s += "<text x='" + x + "' y='" + (base + 31) + "' text-anchor='middle' font-size='9.5' fill='currentColor' fill-opacity='.55'>" + esc(it.sub) + "</text>";
+      if (it.sub) s += "<text x='" + x + "' y='" + (base + 31) + "' text-anchor='middle' font-size='9.5' fill='currentColor' fill-opacity='.55'>" + esc(it.sub.length > 14 ? it.sub.slice(0, 13) + "\u2026" : it.sub) + "</text>";
     });
     return s + "</svg>";
   }
@@ -1458,7 +1458,7 @@
       el("p", { class: "meta", text: "Show this QR code at the entrance. Each visitor scans it once with their phone. Check-in works from the day before until two days after the event." }),
       el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" }, pr, cp));
     var top = el("div", { class: "card", style: "padding:18px;display:flex;gap:22px;flex-wrap:wrap;align-items:center" }, qrBox, info);
-    var idx = 0; var items = attStats.map(function (s, i) { if (s.event_id === attSel) idx = i; return { label: s.title || "Event", sub: (s.event_date || "").slice(5), value: Number(s.total) }; });
+    var idx = 0; var items = attStats.map(function (s, i) { if (s.event_id === attSel) idx = i; return { label: new Date((s.event_date || "") + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }), sub: s.title || "Event", value: Number(s.total) }; });
     var c1 = el("div", { class: "card", style: "padding:16px;margin-top:16px" }, el("h3", { style: "margin:0 0 10px", text: "Visitors per event" }), el("div", { style: "overflow-x:auto", "data-lenis-prevent": "" }));
     c1.lastChild.innerHTML = attBars(items, idx);
     var b = attBuckets(attTimes);
