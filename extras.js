@@ -2187,45 +2187,47 @@
   /* ---------- protocol files (upload) ---------- */
   var pfLoaded = false, pfBusy = false, pfRows = [], pfSt = null, pfUid = "";
   function pfSize(n) { n = Number(n) || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  var pfObs = null;
   function pfRender() {
-    var host = document.getElementById("protoFiles"); if (!host) return;
+    var host = document.getElementById("protoFiles"); if (host) host.textContent = "";
+    var grid = document.getElementById("teamInfo"); if (!grid) return;
     var sb = sbc(), p = pfSt && pfSt.profile, uid = pfSt && pfSt.session ? pfSt.session.user.id : "";
+    if (!pfObs && window.MutationObserver) { pfObs = new MutationObserver(function () { pfRender(); }); pfObs.observe(grid, { childList: true }); }
     var isTeam = !!p && (p.role === "team" || p.role === "admin");
-    host.textContent = "";
-    if (!isTeam || !sb) return;
-    var myTeams = p.teams || [];
-    var hr = p.role === "admin" || myTeams.indexOf("hr") > -1;
-    cardCss();
-    var TEAMS = [["hr", "HR"], ["ga", "GA"], ["sponsor", "Sponsor"], ["events", "Events"], ["media", "Media"], ["nawarni", "Nawarni"]];
-    var msg = el("p", { class: "form-msg", role: "status" });
-    function upload(files, team, btn) {
-      if (!files.length) return;
-      btn.disabled = true; msg.textContent = "Uploading…";
-      files.reduce(function (pr, f) {
-        return pr.then(function () {
-          if (f.size > 20 * 1048576) { msg.textContent = f.name + " is bigger than 20 MB."; return; }
-          var safe = f.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80), path = uid + "/" + Date.now() + "-" + safe;
-          return sb.storage.from("protocol-files").upload(path, f, { contentType: f.type || "application/octet-stream" }).then(function (r) {
-            if (r.error) { msg.textContent = "Upload failed."; return; }
-            return sb.from("protocol_files").insert({ name: f.name, path: path, size: f.size, mime: f.type || null, uploader_name: p.full_name || "", team: team }).then(function (r2) { if (r2.error) msg.textContent = "Could not save the file entry."; });
-          });
-        });
-      }, Promise.resolve()).then(function () { btn.disabled = false; if (/^Uploading/.test(msg.textContent)) msg.textContent = "Uploaded."; pfLoad(true); });
-    }
-    TEAMS.forEach(function (tm) {
-      var key = tm[0], rows = pfRows.filter(function (r) { return (r.team || "nawarni") === key; });
+    Array.prototype.forEach.call(grid.children, function (card) {
+      var old = card.querySelector(".pf-box"); if (old) old.remove();
+      if (!isTeam || !sb) return;
+      var pill = card.querySelector(".pill-event"), pad = card.querySelector(".pad") || card;
+      var key = pill ? pill.textContent.trim().toLowerCase() : "";
+      if (!key) return;
+      var myTeams = p.teams || [];
+      var hr = p.role === "admin" || myTeams.indexOf("hr") > -1;
       var canUp = hr || myTeams.indexOf(key) > -1;
-      var head = el("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:26px 0 10px" }, el("h3", { style: "margin:0", text: "Protocol files · " + tm[1] }));
+      var rows = pfRows.filter(function (r) { return (r.team || "nawarni") === key; });
+      var box = el("div", { class: "pf-box", style: "margin-top:14px;padding-top:12px;border-top:1px solid rgba(128,128,128,.3)" });
+      box.addEventListener("click", function (ev) { ev.stopPropagation(); });
+      var msg = el("p", { class: "meta", style: "margin:6px 0 0", role: "status" });
       if (canUp) {
         var inp = el("input", { type: "file", multiple: "", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip", style: "display:none" });
         var up = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Upload PDF or file" });
-        up.addEventListener("click", function () { inp.click(); });
-        inp.addEventListener("change", function () { var fl = Array.prototype.slice.call(inp.files || []); inp.value = ""; upload(fl, key, up); });
-        head.append(up, inp);
+        up.addEventListener("click", function (ev) { ev.stopPropagation(); inp.click(); });
+        inp.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(inp.files || []); inp.value = "";
+          if (!files.length) return;
+          up.disabled = true; msg.textContent = "Uploading…";
+          files.reduce(function (pr, f) {
+            return pr.then(function () {
+              if (f.size > 20 * 1048576) { msg.textContent = f.name + " is bigger than 20 MB."; return; }
+              var safe = f.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80), path = uid + "/" + Date.now() + "-" + safe;
+              return sb.storage.from("protocol-files").upload(path, f, { contentType: f.type || "application/octet-stream" }).then(function (r) {
+                if (r.error) { msg.textContent = "Upload failed."; return; }
+                return sb.from("protocol_files").insert({ name: f.name, path: path, size: f.size, mime: f.type || null, uploader_name: p.full_name || "", team: key }).then(function (r2) { if (r2.error) msg.textContent = "Could not save the file entry."; });
+              });
+            });
+          }, Promise.resolve()).then(function () { pfLoad(true); });
+        });
+        box.append(up, inp);
       }
-      host.append(head);
-      if (!pfLoaded) host.append(el("p", { class: "meta", text: "Loading…" }));
-      else if (!rows.length) host.append(el("p", { class: "meta", text: "No files yet." }));
       rows.forEach(function (r) {
         var open = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Open" });
         open.addEventListener("click", function () {
@@ -2235,15 +2237,17 @@
             if (w) w.location.href = s.data.signedUrl; else location.href = s.data.signedUrl;
           });
         });
-        var act = el("div", { class: "cd-act" }, open);
+        var act = el("div", { style: "display:flex;gap:6px" }, open);
         if (hr || r.uploaded_by === uid) act.append(el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Delete", onclick: function () {
           if (!window.confirm("Delete " + r.name + "?")) return;
           sb.storage.from("protocol-files").remove([r.path]).then(function () { return sb.from("protocol_files").delete().eq("id", r.id); }).then(function () { pfLoad(true); });
         } }));
-        host.append(el("div", { class: "cd-row" }, el("div", { class: "cd-name" }, el("div", { text: r.name }), el("div", { class: "meta", text: pfSize(r.size) + " · " + (r.uploader_name || "Team") + " · " + memDay(r.created_at) })), act));
+        box.append(el("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px" },
+          el("div", { style: "min-width:0;overflow-wrap:anywhere" }, el("div", { style: "font-weight:600;font-size:14px", text: r.name }), el("div", { class: "meta", text: pfSize(r.size) + " · " + memDay(r.created_at) })), act));
       });
+      box.append(msg);
+      pad.append(box);
     });
-    host.append(msg);
   }
   function pfLoad(force) {
     var sb = sbc(); if (!sb || pfBusy) return;
