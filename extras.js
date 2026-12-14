@@ -1790,5 +1790,213 @@
     }).observe(document.body, { childList: true, subtree: true });
     startI18n();
   }
+  /* ---------- member cards (NFC / QR) ---------- */
+  var CARD_BASE = "https://tunrw.com/#card/";
+  var cardCodes = {}, cardsLoaded = false, cardsBusy = false, cardsFailed = false, cardsSt = null, cardsQ = "", qrLoading = null;
+  function cardCss() {
+    if (document.getElementById("cardCss")) return;
+    var s = document.createElement("style"); s.id = "cardCss";
+    s.textContent = [
+      ".mc-dlg{border:0;padding:0;background:transparent;width:min(420px,94vw);max-height:94vh;overflow:visible}",
+      ".mc-dlg::backdrop{background:rgba(10,6,6,.72);backdrop-filter:blur(6px)}",
+      ".mc{background:#fff;color:#141010;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);text-align:center;font-family:Inter,Arial,sans-serif}",
+      ".mc-top{background:linear-gradient(135deg,#D7141A,#A80F14);padding:18px 20px 70px;color:#fff;display:flex;align-items:center;justify-content:space-between}",
+      ".mc-top span{font-size:.72rem;letter-spacing:.16em;font-weight:700}",
+      ".mc-top b{font:800 1.5rem Space Grotesk,Arial,sans-serif;letter-spacing:.02em}",
+      ".mc-av{width:132px;height:132px;border-radius:50%;margin:-66px auto 0;border:5px solid #fff;background:#141010;color:#fff;display:grid;place-items:center;font:700 2.8rem Space Grotesk,Arial,sans-serif;overflow:hidden;position:relative}",
+      ".mc-av img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".mc-body{padding:14px 24px 22px}",
+      ".mc-body h2{margin:6px 0 10px;font:700 1.65rem Space Grotesk,Arial,sans-serif;overflow-wrap:anywhere;color:#141010}",
+      ".mc-pill{display:inline-block;background:#D7141A;color:#fff;font-size:.74rem;font-weight:700;letter-spacing:.08em;padding:5px 12px;border-radius:999px;text-transform:uppercase}",
+      ".mc-teams{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}",
+      ".mc-teams b{font-size:.78rem;background:#f3eceb;border-radius:999px;padding:4px 10px;color:#141010}",
+      ".mc-kv{margin:16px 0 0;color:#5b4f4e;font-size:.92rem}",
+      ".mc-bio{margin:12px 0 0;font-size:.95rem;line-height:1.5;overflow-wrap:anywhere;color:#141010}",
+      ".mc-ok{margin-top:16px;font-size:.8rem;color:#1c7a3d;font-weight:700}",
+      ".mc-bad{padding:34px 24px;color:#141010}.mc-bad h2{margin:0 0 8px;font:700 1.4rem Space Grotesk,Arial,sans-serif}",
+      ".mc-x{display:block;width:100%;border:0;border-top:1px solid #eee;background:#faf6f5;padding:14px;font:600 .95rem Inter,Arial,sans-serif;color:#D7141A;cursor:pointer}",
+      ".cd-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid rgba(128,128,128,.28);border-radius:14px;margin-bottom:10px}",
+      ".cd-av{width:42px;height:42px;border-radius:50%;background:#141010;color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none}",
+      ".cd-av img{width:100%;height:100%;object-fit:cover}",
+      ".cd-name{flex:1 1 160px;min-width:0;font-weight:700;overflow-wrap:anywhere}",
+      ".cd-id{font:700 1rem Space Grotesk,Arial,sans-serif;letter-spacing:.12em}",
+      ".cd-none{opacity:.6;font-size:.9rem}",
+      ".cd-act{display:flex;gap:6px;flex-wrap:wrap}"
+    ].join("");
+    document.head.append(s);
+  }
+  function loadQr() {
+    if (window.qrcode) return Promise.resolve();
+    if (qrLoading) return qrLoading;
+    qrLoading = new Promise(function (res, rej) {
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+      s.onload = res; s.onerror = function () { qrLoading = null; rej(new Error("qr")); };
+      document.head.append(s);
+    });
+    return qrLoading;
+  }
+  function qrSvg(text, px) {
+    var q = window.qrcode(0, "M"); q.addData(text); q.make();
+    var n = q.getModuleCount(), d = "", r, c;
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + c + " " + r + "h1v1h-1z";
+    var t = n + 8;
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 " + t + " " + t + "' width='" + px + "' height='" + px + "' shape-rendering='crispEdges'><rect x='-4' y='-4' width='" + t + "' height='" + t + "' fill='#fff'/><path d='" + d + "' fill='#000'/></svg>";
+  }
+  function cardOpen(code) {
+    var sb = sbc(); if (!sb) return;
+    cardCss();
+    var old = document.getElementById("cardDlg"); if (old) old.remove();
+    var dlg = el("dialog", { id: "cardDlg", class: "mc-dlg", "aria-label": "TunRW member card", "data-lenis-prevent": "" });
+    var box = el("div", { class: "mc" }, el("div", { class: "mc-bad" }, el("h2", { text: "Loading card…" })));
+    dlg.append(box); document.body.append(dlg);
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    function close() {
+      try { dlg.close(); } catch (e) { /* ignore */ }
+      dlg.remove();
+      if (/^#card\//.test(location.hash)) { try { history.replaceState(null, "", location.pathname + location.search + "#home"); } catch (e) { /* ignore */ } }
+    }
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
+    dlg.addEventListener("click", function (ev) { if (ev.target === dlg) close(); });
+    sb.rpc("get_member_card", { p_code: String(code) }).then(function (r) {
+      var d = r && r.data; box.textContent = "";
+      var closeBtn = el("button", { class: "mc-x", type: "button", text: "Close", onclick: close });
+      if (!d || r.error) {
+        box.append(el("div", { class: "mc-bad" }, el("h2", { text: "Card not found" }), el("p", { text: "This member card is not valid or was replaced." })), closeBtn);
+        return;
+      }
+      var name = d.name || "TunRW member";
+      var av = el("div", { class: "mc-av" });
+      if (d.avatar && /^https:\/\//.test(d.avatar)) av.append(el("img", { src: d.avatar, alt: "" })); else av.textContent = name.trim().charAt(0).toUpperCase();
+      var top = el("div", { class: "mc-top" }, el("b", { text: "TunRW" }), el("span", { text: "MEMBER CARD" }));
+      var body = el("div", { class: "mc-body" }, el("h2", { text: name }), el("span", { class: "mc-pill", text: (d.role === "team" || d.role === "admin") ? "Team member" : "Member" }));
+      var teams = (d.teams || []).filter(Boolean);
+      if (teams.length) { var tw = el("div", { class: "mc-teams" }); teams.forEach(function (t) { tw.append(el("b", { text: memTeamLabel(t) })); }); body.append(tw); }
+      var since = memDay(d.since); if (since) body.append(el("p", { class: "mc-kv", text: "Member since " + since }));
+      if (d.bio) body.append(el("p", { class: "mc-bio", text: d.bio }));
+      body.append(el("p", { class: "mc-ok", text: "✓ Valid TunRW member · ID " + code }));
+      box.append(top, av, body, closeBtn);
+    });
+  }
+  function cardHash() {
+    var m = /^#card\/(\d{6})$/.exec(location.hash || "");
+    if (m) cardOpen(m[1]);
+  }
+  window.addEventListener("hashchange", cardHash);
+  window.addEventListener("load", function () { setTimeout(cardHash, 400); });
+
+  function cardPrint(items) {
+    loadQr().then(function () {
+      var cells = items.map(function (it) {
+        var url = CARD_BASE + it.code;
+        return "<div class='c'><div class='q'>" + qrSvg(url, 200) + "</div><div class='n'>" + esc(it.name) + "</div><div class='i'>ID " + esc(it.code) + "</div><div class='u'>" + esc(url.replace("https://", "")) + "</div></div>";
+      }).join("");
+      var html = "<!doctype html><html><head><meta charset='utf-8'><title>TunRW member cards</title><style>@page{size:A4;margin:10mm}body{font:12px Arial,sans-serif;color:#000;margin:0}h1{font-size:16px;margin:0 0 8px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.c{border:1px solid #bbb;border-radius:8px;padding:10px;text-align:center;break-inside:avoid}.q svg{width:44mm;height:44mm}.n{font-weight:700;font-size:14px;margin-top:6px}.i{font-size:13px;letter-spacing:1px;margin-top:2px}.u{font-size:10px;color:#555;margin-top:3px;word-break:break-all}</style></head><body><h1>TunRW member cards</h1><div class='g'>" + cells + "</div></body></html>";
+      if (matchMedia("(pointer:coarse)").matches) { memPrintMobile(html); return; }
+      var fr = document.createElement("iframe");
+      fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+      document.body.append(fr);
+      var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+      var done = function () { fr.remove(); };
+      fr.contentWindow.onafterprint = done; setTimeout(done, 120000);
+      setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); }, 400);
+    }).catch(function () { var m = document.getElementById("cardsMsg"); if (m) m.textContent = "Could not load the QR code tool. Check your connection."; });
+  }
+  function cardSaveSvg(name, code) {
+    loadQr().then(function () {
+      var svg = qrSvg(CARD_BASE + code, 600);
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      a.download = "TunRW-card-" + code + ".svg";
+      document.body.append(a); a.click(); a.remove();
+    });
+  }
+  function cardsMsg(t) { var m = document.getElementById("cardsMsg"); if (m) m.textContent = t || ""; }
+  function cardsRender() {
+    var host = document.getElementById("cardsBody"); if (!host) return;
+    var sb = sbc();
+    var list = ((cardsSt && cardsSt.members) || []).filter(function (m) { return m.role === "visitor" || m.role === "team" || m.role === "admin"; })
+      .sort(function (a, b) { return (a.full_name || "").localeCompare(b.full_name || "", undefined, { sensitivity: "base" }); });
+    host.textContent = "";
+    if (!list.length) return;
+    cardCss();
+    if (!cardsLoaded) { host.append(el("p", { class: "meta", text: cardsFailed ? "Could not load cards." : "Loading cards…" })); return; }
+    var q = el("input", { class: "msearch", type: "search", placeholder: "Search members", "aria-label": "Search members", autocomplete: "off", style: "flex:1 1 220px;min-width:0" });
+    q.value = cardsQ;
+    var mk = el("button", { class: "btn btn-red btn-sm", type: "button", text: "Create all missing cards" });
+    var pa = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Print all QR codes" });
+    var tools = el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px" }, q, mk, pa);
+    var rows = el("div");
+    host.append(tools, rows);
+    function issue(m, fresh) {
+      return sb.rpc("issue_member_card", { p_id: m.id, p_new: !!fresh }).then(function (r) {
+        if (r.error) { cardsMsg("Not allowed."); return; }
+        cardCodes[m.id] = r.data; cardsMsg("");
+      });
+    }
+    function paint() {
+      rows.textContent = "";
+      var f = cardsQ.trim().toLowerCase();
+      list.filter(function (m) { return !f || (m.full_name || "").toLowerCase().indexOf(f) > -1 || (cardCodes[m.id] || "").indexOf(f) > -1; }).forEach(function (m) {
+        var code = cardCodes[m.id], nm = m.full_name || m.email || "Member";
+        var av = el("div", { class: "cd-av" });
+        if (m.avatar_url && /^https:\/\//.test(m.avatar_url)) av.append(el("img", { src: m.avatar_url, alt: "" })); else av.textContent = nm.trim().charAt(0).toUpperCase();
+        var row = el("div", { class: "cd-row" }, av, el("div", { class: "cd-name", text: nm }));
+        var act = el("div", { class: "cd-act" });
+        if (!code) {
+          row.append(el("span", { class: "cd-none", text: "No card yet" }));
+          act.append(el("button", { class: "btn btn-red btn-sm", type: "button", text: "Create card", onclick: function () { issue(m, false).then(paint); } }));
+        } else {
+          row.append(el("span", { class: "cd-id", text: code }));
+          var cp = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Copy link" });
+          cp.addEventListener("click", function () {
+            var url = CARD_BASE + code;
+            function ok() { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy link"; }, 1500); }
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Copy this link", url); });
+            else window.prompt("Copy this link", url);
+          });
+          act.append(
+            cp,
+            el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Print QR", onclick: function () { cardPrint([{ name: nm, code: code }]); } }),
+            el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "QR file", onclick: function () { cardSaveSvg(nm, code); } }),
+            el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Preview", onclick: function () { cardOpen(code); } }),
+            el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "New ID", onclick: function () { if (window.confirm("Make a new ID for " + nm + "? The old card stops working.")) issue(m, true).then(paint); } }),
+            el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Remove", onclick: function () { if (window.confirm("Remove the card of " + nm + "? The old card stops working.")) sb.rpc("revoke_member_card", { p_id: m.id }).then(function (r) { if (r.error) cardsMsg("Not allowed."); else { delete cardCodes[m.id]; paint(); } }); } })
+          );
+        }
+        row.append(act); rows.append(row);
+      });
+      if (!rows.childNodes.length) rows.append(el("p", { class: "meta", text: "No members found." }));
+    }
+    q.addEventListener("input", function () { cardsQ = q.value; paint(); });
+    mk.addEventListener("click", function () {
+      var todo = list.filter(function (m) { return !cardCodes[m.id]; });
+      if (!todo.length) { cardsMsg("Everyone already has a card."); return; }
+      mk.disabled = true; cardsMsg("Creating " + todo.length + " cards…");
+      todo.reduce(function (p, m) { return p.then(function () { return issue(m, false); }); }, Promise.resolve()).then(function () { mk.disabled = false; cardsMsg("Done."); paint(); });
+    });
+    pa.addEventListener("click", function () {
+      var items = list.filter(function (m) { return cardCodes[m.id]; }).map(function (m) { return { name: m.full_name || m.email || "Member", code: cardCodes[m.id] }; });
+      if (!items.length) { cardsMsg("Create cards first."); return; }
+      cardPrint(items);
+    });
+    paint();
+  }
+  window.TUNRW_CARDS = function (state) {
+    cardsSt = state;
+    var host = document.getElementById("cardsBody"), sb = sbc();
+    if (!host || !sb) return;
+    if (!((state && state.members) || []).length) { host.textContent = ""; return; }
+    if (!cardsLoaded && !cardsBusy && !cardsFailed) {
+      cardsBusy = true;
+      sb.rpc("list_member_cards").then(function (r) {
+        cardsBusy = false;
+        if (r.error) { cardsFailed = true; } else { cardsLoaded = true; cardCodes = {}; (r.data || []).forEach(function (x) { cardCodes[x.member_id] = x.code; }); }
+        cardsRender();
+      });
+    }
+    cardsRender();
+  };
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
