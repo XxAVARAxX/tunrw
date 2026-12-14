@@ -1372,17 +1372,25 @@
   }
   function attBars(items, hl) {
     var n = items.length; if (!n) return "";
-    var slot = 64, pad = 24, W = Math.max(300, n * slot + pad * 2), H = 200, base = H - 46, top = 24;
+    var slot = 80, padL = 30, padR = 30, W = Math.max(300, (n - 1) * slot + padL + padR + 60), H = 200, base = H - 46, top = 28;
     var max = 1; items.forEach(function (it) { if (it.value > max) max = it.value; });
-    var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:" + W + "px;max-width:100%;height:auto;display:block' role='img'>";
-    s += "<line x1='" + pad + "' y1='" + base + "' x2='" + (W - pad) + "' y2='" + base + "' stroke='currentColor' stroke-opacity='.25'/>";
-    items.forEach(function (it, i) {
-      var bh = Math.round(it.value / max * (base - top)), x = pad + i * slot + 6, y = base - bh, on = i === hl;
-      s += "<rect x='" + x + "' y='" + y + "' width='" + (slot - 12) + "' height='" + Math.max(bh, it.value ? 2 : 0) + "' rx='5' fill='" + (on ? "#D7141A" : "rgba(215,20,26,.45)") + "'><title>" + esc(it.label + ": " + it.value) + "</title></rect>";
-      s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (y - 6) + "' text-anchor='middle' font-size='12' font-weight='700' fill='currentColor'>" + it.value + "</text>";
-      var lb = it.label.length > 11 ? it.label.slice(0, 10) + "…" : it.label;
-      s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (base + 16) + "' text-anchor='middle' font-size='10.5' fill='currentColor' fill-opacity='.75'>" + esc(lb) + "</text>";
-      if (it.sub) s += "<text x='" + (x + (slot - 12) / 2) + "' y='" + (base + 30) + "' text-anchor='middle' font-size='9.5' fill='currentColor' fill-opacity='.55'>" + esc(it.sub) + "</text>";
+    var inner = W - padL - padR, step = n > 1 ? inner / (n - 1) : 0;
+    function X(i) { return n > 1 ? padL + i * step : W / 2; }
+    function Y(v) { return base - Math.round(v / max * (base - top)); }
+    var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:" + W + "px;max-width:100%;height:auto;display:block' role='img'>", k, i, pts = [];
+    for (k = 0; k <= 3; k++) { var gy = base - k * (base - top) / 3; s += "<line x1='" + padL + "' y1='" + gy + "' x2='" + (W - padR) + "' y2='" + gy + "' stroke='currentColor' stroke-opacity='" + (k ? ".1" : ".25") + "'/>"; }
+    for (i = 0; i < n; i++) pts.push(X(i) + "," + Y(items[i].value));
+    if (n > 1) {
+      s += "<path d='M" + X(0) + "," + base + " L" + pts.join(" L") + " L" + X(n - 1) + "," + base + " Z' fill='rgba(215,20,26,.13)'/>";
+      s += "<polyline points='" + pts.join(" ") + "' fill='none' stroke='#D7141A' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'/>";
+    }
+    items.forEach(function (it, j) {
+      var on = j === hl, x = X(j), y = Y(it.value);
+      s += "<circle cx='" + x + "' cy='" + y + "' r='" + (on ? 6 : 4) + "' fill='#D7141A' stroke='#fff' stroke-width='" + (on ? 2 : 1.5) + "'><title>" + esc(it.label + ": " + it.value) + "</title></circle>";
+      s += "<text x='" + x + "' y='" + (y - 11) + "' text-anchor='middle' font-size='12' font-weight='700' fill='currentColor'>" + it.value + "</text>";
+      var lb = it.label.length > 12 ? it.label.slice(0, 11) + "…" : it.label;
+      s += "<text x='" + x + "' y='" + (base + 17) + "' text-anchor='middle' font-size='10.5' fill='currentColor' fill-opacity='.75'>" + esc(lb) + "</text>";
+      if (it.sub) s += "<text x='" + x + "' y='" + (base + 31) + "' text-anchor='middle' font-size='9.5' fill='currentColor' fill-opacity='.55'>" + esc(it.sub) + "</text>";
     });
     return s + "</svg>";
   }
