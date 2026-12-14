@@ -1311,7 +1311,7 @@
 
   /* ---------- event check-in QR + attendance charts ---------- */
   var ATT_BASE = "https://tunrw.com/#checkin/";
-  var attCan = false, attUid = null, attSel = "", attStats = [], attTimes = [], attTimer = null, attBusy = false, attBuilt = false;
+  var attMonth = "", attCan = false, attUid = null, attSel = "", attStats = [], attTimes = [], attTimer = null, attBusy = false, attBuilt = false;
   function attDevice() {
     var k = "tunrw-device", v = "";
     try { v = localStorage.getItem(k) || ""; } catch (e) { v = ""; }
@@ -1408,6 +1408,15 @@
     ts.forEach(function (t) { var k = Math.floor((t - start) / step); if (out[k]) out[k].value++; });
     return out;
   }
+  function attMonthBar() {
+    var cur = new Date().toISOString().slice(0, 7);
+    function shift(k) { var q = attMonth.split("-"); return new Date(Date.UTC(+q[0], +q[1] - 1 + k, 1)).toISOString().slice(0, 7); }
+    var p = attMonth.split("-"), name = new Date(Date.UTC(+p[0], +p[1] - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    var prev = el("button", { class: "btn btn-ghost btn-sm", type: "button", "aria-label": "Previous month", text: "‹", onclick: function () { attMonth = shift(-1); attRender(); } });
+    var next = el("button", { class: "btn btn-ghost btn-sm", type: "button", "aria-label": "Next month", text: "›", onclick: function () { attMonth = shift(1); attRender(); } });
+    if (attMonth >= cur) next.disabled = true;
+    return el("div", { style: "display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" }, el("h3", { style: "margin:0;flex:1 1 auto", text: "Visitors per event" }), prev, el("span", { style: "font-weight:700;min-width:130px;text-align:center", text: name }), next);
+  }
   function attEvLabel(r) { return (r.title || "Event") + " (" + (r.event_date || "") + ")"; }
   function attLoad() {
     var sb = sbc(); if (!sb || !attCan || attBusy) return;
@@ -1458,9 +1467,11 @@
       el("p", { class: "meta", text: "Show this QR code at the entrance. Each visitor scans it once with their phone. Check-in works from the day before until two days after the event." }),
       el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" }, pr, cp));
     var top = el("div", { class: "card", style: "padding:18px;display:flex;gap:22px;flex-wrap:wrap;align-items:center" }, qrBox, info);
-    var idx = 0; var items = attStats.map(function (s, i) { if (s.event_id === attSel) idx = i; return { label: new Date((s.event_date || "") + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }), sub: s.title || "Event", value: Number(s.total) }; });
-    var c1 = el("div", { class: "card", style: "padding:16px;margin-top:16px" }, el("h3", { style: "margin:0 0 10px", text: "Visitors per event" }), el("div", { style: "overflow-x:auto", "data-lenis-prevent": "" }));
-    c1.lastChild.innerHTML = attBars(items, idx);
+    if (!attMonth) attMonth = new Date().toISOString().slice(0, 7);
+    var idx = -1; var inMonth = attStats.filter(function (s) { return (s.event_date || "").slice(0, 7) === attMonth; });
+    var items = inMonth.map(function (s, i) { if (s.event_id === attSel) idx = i; return { label: new Date((s.event_date || "") + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }), sub: s.title || "Event", value: Number(s.total) }; });
+    var c1 = el("div", { class: "card", style: "padding:16px;margin-top:16px" }, attMonthBar(), el("div", { style: "overflow-x:auto", "data-lenis-prevent": "" }));
+    c1.lastChild.innerHTML = items.length ? attBars(items, idx) : "<p class='meta'>No events in this month.</p>";
     var b = attBuckets(attTimes);
     var c2 = el("div", { class: "card", style: "padding:16px;margin-top:16px" }, el("h3", { style: "margin:0 0 10px", text: "Check-ins over time: " + cur.title }));
     if (!b.length) c2.append(el("p", { class: "meta", text: "No check-ins yet." }));
