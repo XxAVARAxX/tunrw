@@ -1374,12 +1374,12 @@
     var n = items.length; if (!n) return "";
     var slot = 80, padL = 46, padR = 30, W = Math.max(300, (n - 1) * slot + padL + padR + 60), H = 200, base = H - 46, top = 28;
     var max = 1; items.forEach(function (it) { if (it.value > max) max = it.value; });
-    var tstep = Math.max(1, Math.ceil(max / 3)), tmax = tstep * 3;
+    var tstep = max > 60 ? 50 : Math.max(1, Math.ceil(max / 3)), tn = Math.max(1, Math.ceil(max / tstep)), tmax = tstep * tn;
     var inner = W - padL - padR, step = n > 1 ? inner / (n - 1) : 0;
     function X(i) { return n > 1 ? padL + i * step : W / 2; }
     function Y(v) { return base - Math.round(v / tmax * (base - top)); }
     var s = "<svg viewBox='0 0 " + W + " " + H + "' style='width:" + W + "px;max-width:100%;height:auto;display:block' role='img'>", k, i, pts = [];
-    for (k = 0; k <= 3; k++) { var gy = base - k * (base - top) / 3; s += "<line x1='" + padL + "' y1='" + gy + "' x2='" + (W - padR) + "' y2='" + gy + "' stroke='currentColor' stroke-opacity='" + (k ? ".1" : ".25") + "'/>" + "<text x='" + (padL - 8) + "' y='" + (gy + 4) + "' text-anchor='end' font-size='11' fill='currentColor' fill-opacity='.7'>" + (k * tstep) + "</text>"; }
+    for (k = 0; k <= tn; k++) { var gy = base - k * (base - top) / tn; s += "<line x1='" + padL + "' y1='" + gy + "' x2='" + (W - padR) + "' y2='" + gy + "' stroke='currentColor' stroke-opacity='" + (k ? ".1" : ".25") + "'/>" + "<text x='" + (padL - 8) + "' y='" + (gy + 4) + "' text-anchor='end' font-size='11' fill='currentColor' fill-opacity='.7'>" + (k * tstep) + "</text>"; }
     for (i = 0; i < n; i++) pts.push(X(i) + "," + Y(items[i].value));
     if (n > 1) {
       s += "<path d='M" + X(0) + "," + base + " L" + pts.join(" L") + " L" + X(n - 1) + "," + base + " Z' fill='rgba(215,20,26,.13)'/>";
