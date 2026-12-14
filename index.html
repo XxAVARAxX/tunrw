@@ -319,6 +319,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
       <a href="#team" data-nav="team">Manage</a>
       <a href="#inventory" data-nav="inventory" id="navInventory" hidden>Inventory</a>
       <a href="#members" data-nav="members" id="navMembers" hidden>Members <span class="badge" id="pendBadge" hidden></span></a>
+      <a href="#cards" data-nav="cards" id="navCards" hidden>Cards</a>
     </nav>
     <div class="actions">
       <button class="theme-switch" type="button" id="themeSwitch" role="switch" aria-checked="false" aria-label="Dark mode"><span class="knob"><svg class="sun" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></span></button>
@@ -633,6 +634,15 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
   </div>
 </section>
 
+<section data-route="cards" id="p-cards" hidden>
+  <div class="wrap page-head">
+    <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Cards</h1></div>
+    <p>Member cards for NFC and QR. Every member gets a private six digit link. Anyone who scans it sees a view only card.</p>
+    <p class="form-msg" id="cardsMsg" role="status"></p>
+  </div>
+  <div class="sec wrap" style="padding-top:28px" id="cardsBody"></div>
+</section>
+
 <section data-route="members" id="p-members" hidden>
   <div class="wrap page-head">
     <div class="sec-head" style="margin-bottom:0"><h1 style="font-size:clamp(2.2rem,6vw,3.5rem)">Members</h1></div>
@@ -685,7 +695,7 @@ dialog::backdrop{background:rgba(20,16,16,.55)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="config.js"></script>
-<script src="extras.js?v=52"></script>
-<script src="app.js?v=26"></script>
+<script src="extras.js?v=53"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
