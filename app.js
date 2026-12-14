@@ -196,12 +196,13 @@
   }
 
   /* ---------- router ---------- */
-  var routes = ["home", "nawarni", "events", "merch", "sponsors", "team", "inventory", "members"], sections = ["updates", "about", "contact"];
+  var routes = ["home", "nawarni", "events", "merch", "sponsors", "team", "inventory", "members", "cards"], sections = ["updates", "about", "contact"];
   function route(keep) {
     var hsh = (location.hash || "#home").slice(1), page = hsh, scrollTo = null;
     if (sections.indexOf(hsh) > -1) { page = "home"; scrollTo = hsh; }
     if (routes.indexOf(page) < 0) page = "home";
     if (page === "members" && !canManage()) page = "home";
+    if (page === "cards" && !canManage()) page = "home";
     if (page === "inventory" && !isTeam()) page = "home";
     document.body.dataset.page = page;
     document.querySelectorAll("[data-route]").forEach(function (s) { s.hidden = s.dataset.route !== page; });
@@ -733,7 +734,7 @@ var memSort = "";
   function renderAuth() {
     var u = state.session ? state.session.user : null;
     $("#loginBtn").hidden = !!u; $("#signupBtn").hidden = !!u; $("#logoutBtn").hidden = !u;
-    $("#navMembers").hidden = !canManage(); var ni = $("#navInventory"); if (ni) ni.hidden = !isTeam(); movePill();
+    $("#navMembers").hidden = !canManage(); var nc = $("#navCards"); if (nc) nc.hidden = !canManage(); var ni = $("#navInventory"); if (ni) ni.hidden = !isTeam(); movePill();
     var bar = $("#statusBar"), txt = $("#statusTxt");
     if (u && state.profile) {
       var who = state.profile.full_name || u.email;
@@ -744,7 +745,7 @@ var memSort = "";
     } else bar.hidden = true;
     [["#sponsorComposer", canSponsors()], ["#merchComposer", canMerch()], ["#postComposer", canHome()], ["#photoComposer", canHome()], ["#epComposer", canEps()], ["#teamComposer", canTeamPage() || meetRoles().length > 0]].forEach(function (x) { $(x[0]).hidden = !x[1]; });
   }
-  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); if (window.TUNRW_INV) window.TUNRW_INV(state); if (window.TUNRW_EVT) window.TUNRW_EVT(state); if (window.TUNRW_PROF) window.TUNRW_PROF(state); }
+  function renderAll() { renderAuth(); renderSponsors(); renderMerch(); renderTeaser(); renderFeed(); renderGallery(); renderEpisodes(); renderTeam(); renderMembers(); if (window.TUNRW_INV) window.TUNRW_INV(state); if (window.TUNRW_CARDS) window.TUNRW_CARDS(state); if (window.TUNRW_EVT) window.TUNRW_EVT(state); if (window.TUNRW_PROF) window.TUNRW_PROF(state); }
 
   /* ---------- data ---------- */
   function loadPublic() {
