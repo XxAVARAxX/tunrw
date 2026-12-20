@@ -612,7 +612,7 @@
       if (r.error) return fnError(r).then(function (m) { throw new Error(T("Could not read the form.") + " " + m); });
       var f = r.data;
       if (!f || !f.questions || !f.questions.length) throw new Error(T("Could not read the form."));
-      return sb.from("forms").insert({ title: f.title, description: f.description || null, questions: f.questions, source_url: url, team: team || null }).select("id,title").single().then(function (x) {
+      return sb.from("forms").insert({ title: team === "board" ? "Protocol Board" : f.title, description: f.description || null, questions: f.questions, source_url: url, team: team || null }).select("id,title").single().then(function (x) {
         if (x.error) throw x.error;
         return x.data;
       });
@@ -625,7 +625,7 @@
     PROTOCOLS.forEach(function (p) {
       chain = chain.then(function () {
         msg.textContent = T("Importing") + " " + tname(p[0]) + "…";
-        return sb.from("forms").select("id,title").eq("source_url", p[1]).limit(1).then(function (ex) {
+        return sb.from("forms").select("id,title").eq("source_url", p[1]).eq("team", p[0]).limit(1).then(function (ex) {
           if (ex.data && ex.data.length) return ex.data[0];
           return makeForm2(p[1], p[0]);
         }).then(function (f) {
@@ -666,7 +666,7 @@
     function wrapOf(id) { var e = document.getElementById(id); return e && (e.closest("label") || e.parentElement); }
     function fillUrl() {
       var p = PROTOCOLS.filter(function (x) { return x[0] === sel.value; })[0];
-      inp.value = p ? p[1] : "";
+      inp.value = p ? p[1] : (sel.value === "board" ? PROTOCOLS.filter(function (x) { return x[0] === "ga"; })[0][1] : "");
       var ti = document.getElementById("tTitle"); if (ti) ti.value = p ? "Protocol " + tname(p[0]) : (sel.value === "board" ? "Protocol Board" : "");
     }
     sel.addEventListener("change", fillUrl);
