@@ -653,6 +653,7 @@
     var inp = el("input", { id: "tFormUrl", type: "url", maxlength: "400", placeholder: "https://docs.google.com/forms/d/e/…/viewform" });
     var sel = el("select", { id: "tFormTeam" }, el("option", { value: "", text: T("Choose…") }));
     PROTOCOLS.forEach(function (p) { sel.append(el("option", { value: p[0], text: tname(p[0]) })); });
+    sel.append(el("option", { value: "board", text: "Board" }));
     var lab = el("label", { for: "tFormUrl", id: "tFormWrap" }, el("span", { text: T("Google Form link (optional, Info only)") }), inp);
     var lab2 = el("label", { for: "tFormTeam", id: "tFormTeamWrap" }, el("span", { text: T("Team of this form") }), sel);
     var msg = el("p", { class: "form-msg", role: "status", style: "margin:0" });
@@ -666,7 +667,7 @@
     function fillUrl() {
       var p = PROTOCOLS.filter(function (x) { return x[0] === sel.value; })[0];
       inp.value = p ? p[1] : "";
-      var ti = document.getElementById("tTitle"); if (ti) ti.value = p ? "Protocol " + tname(p[0]) : "";
+      var ti = document.getElementById("tTitle"); if (ti) ti.value = p ? "Protocol " + tname(p[0]) : (sel.value === "board" ? "Protocol Board" : "");
     }
     sel.addEventListener("change", fillUrl);
     function sync() {
